@@ -27,7 +27,7 @@ impl BoneRenderer {
         // Шейдер для линий
         let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("Bone Shader"),
-            source: wgpu::ShaderSource::Wgsl(std::borrow::Cow::Borrowed(include_str!("../shaders/bone_shader.txt"))),
+            source: wgpu::ShaderSource::Wgsl(std::borrow::Cow::Borrowed(include_str!("../shaders/bone_shader.wgsl"))),
         });
 
         // Layout для пайплайна (один uniform)
