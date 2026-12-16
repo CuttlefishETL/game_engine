@@ -10,9 +10,7 @@ use wgpu::{
 };
 use crate::core::common::commons::{Handle, MaterialOverride, Vertex};
 use crate::core::resource::GpuMesh;
-use crate::core::tactical::common::provider::ResourceProvider;
-use crate::core::tactical::gl::animation::AnimationEvaluator;
-use crate::core::tactical::scene::scene::Scene;
+use crate::core::gaphics::gl::animation::AnimationEvaluator;
 use super::common::InstanceData;
 
 pub struct AnimatedGroup {

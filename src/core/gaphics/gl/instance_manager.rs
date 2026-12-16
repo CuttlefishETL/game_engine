@@ -1,19 +1,17 @@
 ﻿use anyhow::Result;
 use glam::{Mat4};
 use std::collections::HashMap;
-use std::sync::Arc;
 use wgpu::{Device, Queue, Buffer, BufferUsages, BufferDescriptor, BufferAddress, BindGroup, BindGroupLayout, BindGroupDescriptor, BindGroupEntry};
 use wgpu::util::DeviceExt;
 
-use crate::core::common::commons::{Aabb, Handle, MaterialOverride};
-use crate::core::ecs::components::*;
+use crate::common::commons::{Handle};
+use crate::core::gaphics::common::structures::{Aabb, MaterialOverride};
+use crate::core::gaphics::common::types::{GpuMesh, RawMesh};
 use crate::core::gaphics::gl::animation::animation::AnimationEvaluator;
-use crate::core::resource::provider::ResourceProvider;
-use crate::core::resource::{GpuMesh, RawMesh, ResourceManager};
 use crate::core::gaphics::common::gl_types::SkinMode;
 use crate::core::gaphics::gl::material_uniform::MaterialUniform;
 use crate::core::gaphics::common::static_scene::StaticSceneProvider;
-use crate::core::tactical::scene::scene::Scene;
+use crate::core::gaphics::render::scene::RenderScene;
 
 #[repr(C)]
 #[derive(Copy, Clone, bytemuck::Pod, bytemuck::Zeroable)]
@@ -89,7 +87,6 @@ pub struct InstanceManager {
     
     pub(crate) mesh_pool: Vec<GpuMesh>,           // ← новый пул
     mesh_handle_to_index: HashMap<Handle, usize>,
-    resources: Arc<dyn ResourceProvider>,
 }
 
 //impl<'a> InstanceManager<'a> {
@@ -98,7 +95,6 @@ impl InstanceManager {
     pub fn new(
         device: &'static  Device,
         queue: &'static  Queue,
-        resources: Arc<dyn ResourceProvider + Send + Sync>,
     ) -> Self {
         const _: () = assert!(std::mem::size_of::<MaterialUniform>() == 96);
         const _: () = assert!(std::mem::size_of::<InstanceData>() == 128); // должно уже быть 128
@@ -239,7 +235,7 @@ impl InstanceManager {
         Ok(())
     }
 
-    fn update_static_groups(&mut self, scene: &Scene, resource_manager: &ResourceManager) -> Result<()> {
+    fn update_static_groups<T: ResourceProvider>(&mut self, scene: &RenderScene, resource_manager: &T) -> Result<()> {
         let current_version = scene.static_version();
         if current_version != self.last_static_version {
             self.static_initialized = false;
@@ -388,8 +384,7 @@ impl InstanceManager {
 
     pub fn update_from_scene(
         &mut self,
-        scene: &Scene,
-        resource_manager: &ResourceManager,
+        scene: &RenderScene,
         time: f32,
     ) -> Result<()> {
         // ---- 1. Сбор данных для анимированных акторов с учётом material_override и уникальных ID ----
@@ -619,7 +614,7 @@ impl InstanceManager {
         }
     }
 
-    pub fn for_each_instance<F>(&self, resource_manager: &ResourceManager, mut f: F)
+    pub fn for_each_instance<F, T: ResourceProvider>(&self, resource_manager: &T, mut f: F)
     where
         F: FnMut(InstanceInfo),
     {
@@ -650,7 +645,7 @@ impl InstanceManager {
         }
     }
 
-    fn get_actor_opacity(&self, scene: &Scene, actor_id: usize) -> f32 {
+    fn get_actor_opacity(&self, scene: &RenderScene, actor_id: usize) -> f32 {
         // Найти актора по id
         let actor = match scene.get_actor(actor_id) {
             Some(a) => a,

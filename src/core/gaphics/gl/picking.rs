@@ -9,9 +9,8 @@ use wgpu::{
 };
 use wgpu::util::DeviceExt;
 
-use crate::core::common::commons::{Vertex};
-use crate::core::gaphics::gl::instance_manager::InstanceManager;
-use crate::core::resource::{ResourceManager};
+use crate::common::provider::ResourceProvider;
+use crate::core::gaphics::common::structures::Vertex;
 use crate::core::gaphics::gl::camera::Camera;
 
 // -----------------------------------------------------------------------------
@@ -362,12 +361,12 @@ fn fs_main(in: VertexOutput) -> @location(0) vec4<u32> {
 
     /// Выполняет picking: рендерит все объекты в offscreen текстуру,
     /// читает пиксель под координатами (mouse_x, mouse_y) и возвращает ID объекта.
-    pub fn pick(
+    pub fn pick<T: ResourceProvider>(
         &mut self,
         device: &Device,
         queue: &Queue,
         instance_manager: &InstanceManager,
-        resource_manager: &ResourceManager,
+        resource_manager: &T,
         mouse_x: u32,
         mouse_y: u32,
         width: u32,

@@ -2,8 +2,8 @@ use wgpu::{
     Buffer, BufferDescriptor, BufferUsages, CommandEncoderDescriptor, Device, Queue,
     Texture, TextureDescriptor, TextureDimension, TextureFormat, TextureUsages, TextureView,
 };
-use crate::core::tactical::gl::new::instanced_renderer::InstancedRenderer;
-use crate::core::tactical::gl::new::instance_manager::InstanceManager;
+use crate::core::gaphics::gl::new::instanced_renderer::InstancedRenderer;
+use crate::core::gaphics::gl::new::instance_manager::InstanceManager;
 
 pub struct PickingManager {
     texture: Texture,

@@ -1,6 +1,6 @@
+// core/gaphics/common/static_scene.rs
 
-// core/common/static_scene.rs
-use crate::core::{common::commons::{Handle, MaterialOverride}, tactical::scene::actor::Actor};
+use crate::{common::commons::Handle, core::gaphics::common::structures::MaterialOverride};
 
 /// Одна часть составного статического объекта: один меш + много инстансов.
 pub struct StaticPart {
@@ -15,17 +15,4 @@ pub struct StaticPart {
 /// Составной статический объект из одной или нескольких частей.
 pub struct CompositeStaticObject {
     pub parts: Vec<StaticPart>,
-}
-
-/// Абстракция над сценой, предоставляющая данные статической геометрии
-/// рендер-подсистеме без привязки к конкретному типу `Scene`.
-pub trait StaticSceneProvider {
-    /// Монотонно растущая версия, меняется при любом изменении статики.
-    fn static_version(&self) -> u64;
-
-    /// Все статические объекты сцены.
-    fn static_objects(&self) -> &[CompositeStaticObject];
-
-    fn actors(&self) -> &[Actor];
-
 }

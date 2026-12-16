@@ -2,7 +2,6 @@ use anyhow::Result;
 use wgpu::{BindGroup, BindGroupDescriptor, BindGroupEntry, Buffer, Device, Queue, RenderPass, RenderPipeline, SurfaceConfiguration, Texture, TextureDescriptor, TextureDimension, TextureUsages, TextureView};
 use wgpu::util::DeviceExt;
 
-use crate::core::common::commons::Vertex;
 use crate::core::gaphics::gl::camera::Camera;
 use crate::core::gaphics::gl::instance_manager::InstanceManager;
 use crate::core::gaphics::gl::lighting::DirectionalLightUniform;

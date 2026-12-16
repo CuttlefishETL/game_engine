@@ -5,9 +5,9 @@ use wgpu::{
     Texture, TextureDescriptor, TextureDimension, TextureUsages, TextureView,
 };
 use wgpu::util::DeviceExt;
-use crate::core::tactical::gl::camera::Camera;
-use crate::core::tactical::gl::new::instance_manager::InstanceManager;
-use crate::core::tactical::gl::lighting::DirectionalLightUniform;
+use crate::core::gaphics::gl::camera::Camera;
+use crate::core::gaphics::gl::new::instance_manager::InstanceManager;
+use crate::core::gaphics::gl::lighting::DirectionalLightUniform;
 
 #[repr(C)]
 #[derive(Copy, Clone, bytemuck::Pod, bytemuck::Zeroable)]

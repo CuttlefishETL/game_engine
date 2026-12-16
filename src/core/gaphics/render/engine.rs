@@ -1,9 +1,6 @@
 use anyhow::Result;
-use crate::core::resource::ResourceManager;
-use crate::core::tactical::scene::scene::Scene;
-use crate::core::tactical::gl::camera::Camera;
-use crate::core::tactical::gl::lighting::DirectionalLightUniform;
-use crate::core::gaphics::common::gl_types::SkinMode;
+
+use crate::{common::provider::ResourceProvider, core::gaphics::{common::gl_types::SkinMode, gl::{camera::Camera, lighting::DirectionalLightUniform}, render::scene::RenderScene}};
 
 /// Высокоуровневый интерфейс рендер-подсистемы.
 /// Владеет всеми GPU-ресурсами (Device, Queue, Surface, pipelines, буферы).
@@ -11,10 +8,10 @@ use crate::core::gaphics::common::gl_types::SkinMode;
 pub trait RenderEngine {
     /// Загрузить/обновить рендер-состояние из сцены:
     /// инстансы, костные матрицы, материалы, submeshes, статику.
-    fn update_scene(
+    fn update_scene<T: ResourceProvider>(
         &mut self,
-        scene: &Scene,
-        resources: &ResourceManager,
+        scene: &RenderScene,
+        resources: &T,
         time: f32,
     ) -> Result<()>;
 

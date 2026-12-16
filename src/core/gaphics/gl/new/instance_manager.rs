@@ -1,16 +1,12 @@
-// src/core/tactical/gl/new/instance_manager.rs
-
 use anyhow::Result;
 use std::collections::HashMap;
 use std::sync::Arc;
 use wgpu::{BindGroupLayout, Device, Queue};
 use wgpu::util::DeviceExt;
 use crate::core::common::commons::{Aabb, Handle};
-use crate::core::resource::{GpuMesh, RawMesh, ResourceManager};
-use crate::core::tactical::common::provider::ResourceProvider;
-use crate::core::tactical::scene::scene::Scene;
+use crate::core::resource::{GpuMesh, RawMesh, ResourceProvider};
 
-use crate::core::tactical::gl::new::{animated, common, static_};
+use crate::core::gaphics::gl::new::{animated, common, static_};
 
 pub use common::InstanceData;
 pub use animated::{AnimatedGroup, AnimatedInstanceManager, AnimatedRenderer};
@@ -142,7 +138,7 @@ impl InstanceManager {
         }
     }
 
-    pub fn update_from_scene(&mut self, scene: &Scene, resource_manager: &ResourceManager, time: f32) -> Result<()> {
+    pub fn update_from_scene(&mut self, scene: &Scene, resource_manager: &ResourceProvider, time: f32) -> Result<()> {
         self.animated.update_from_scene(&self.mesh_handle_to_index, scene, time)?;
         self.static_.update_from_scene(&self.mesh_handle_to_index, scene, resource_manager)?;
         Ok(())

@@ -1,5 +1,7 @@
 ﻿use glam::Mat4;
 
+use crate::core::gaphics::common::structures::Vertex;
+
 #[repr(C)]
 #[derive(Copy, Clone, bytemuck::Pod, bytemuck::Zeroable)]
 pub struct InstanceData {
@@ -37,7 +39,7 @@ pub fn vertex_buffer_layout(animated: bool) -> wgpu::VertexBufferLayout<'static>
             ]
         }
     }
-    let stride = std::mem::size_of::<crate::core::common::commons::Vertex>() as u64;
+    let stride = std::mem::size_of::<Vertex>() as u64;
     wgpu::VertexBufferLayout {
         array_stride: stride,
         step_mode: wgpu::VertexStepMode::Vertex,

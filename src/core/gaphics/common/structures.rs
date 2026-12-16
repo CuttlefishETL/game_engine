@@ -1,16 +1,6 @@
-use glam::{Mat4, Vec3};
+use glam::{Mat4};
 use std::collections::HashMap;
-use gltf; // добавлен импорт
-
-#[repr(C)]
-#[derive(Copy, Clone, bytemuck::Pod, bytemuck::Zeroable)]
-pub struct Vertex {
-    pub position: [f32; 3],
-    pub normal: [f32; 3],
-    pub tex_coord: [f32; 2],
-    pub joints: [u32; 4],
-    pub weights: [f32; 4],
-}
+use gltf;
 
 #[repr(C)]
 #[derive(Copy, Clone, bytemuck::Pod, bytemuck::Zeroable)]
@@ -74,4 +64,47 @@ pub struct AnimationSampler {
     pub output_values: Vec<Vec<f32>>,
     pub interpolation: gltf::animation::Interpolation,
     pub path: gltf::animation::Property,
+}
+
+
+
+#[repr(C)]
+#[derive(Debug, Clone, Copy, bytemuck::Pod, bytemuck::Zeroable)]
+pub struct Vertex {
+    pub position: [f32; 3],
+    pub normal: [f32; 3],
+    pub tex_coord: [f32; 2],
+    pub joints: [u32; 4],
+    pub weights: [f32; 4],
+}
+
+/// Переопределение параметров материала для части актора.
+/// Если поле `None`, используется значение из исходного материала.
+#[derive(Debug, Clone, Default)]
+pub struct MaterialOverride {
+    pub base_color_factor: Option<[f32; 4]>,
+    pub metallic_factor: Option<f32>,
+    pub roughness_factor: Option<f32>,
+    pub emissive_factor: Option<[f32; 3]>,
+    pub double_sided: Option<bool>,
+}
+
+
+#[derive(Clone, Copy, Debug)]
+pub struct Aabb {
+    pub min: glam::Vec3,
+    pub max: glam::Vec3,
+}
+
+impl Aabb {
+    pub fn from_vertices(vertices: &[Vertex]) -> Self {
+        let mut min = glam::Vec3::splat(f32::INFINITY);
+        let mut max = glam::Vec3::splat(f32::NEG_INFINITY);
+        for v in vertices {
+            let pos = glam::Vec3::from(v.position);
+            min = min.min(pos);
+            max = max.max(pos);
+        }
+        Self { min, max }
+    }
 }

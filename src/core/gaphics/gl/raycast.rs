@@ -1,7 +1,6 @@
 use glam::{Vec3, Mat4};
-use crate::core::common::commons::Aabb;
-use crate::core::resource::{GpuMesh};
-//use crate::core::tactical::gl::instance_manager::InstanceManager;
+
+use crate::core::gaphics::common::{structures::Aabb, types::GpuMesh};
 
 #[derive(Debug, Clone)]
 pub struct Ray {

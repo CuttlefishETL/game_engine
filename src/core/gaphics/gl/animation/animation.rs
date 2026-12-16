@@ -2,7 +2,8 @@ use std::sync::Arc;
 use glam::{Mat4, Quat, Vec3};
 use gltf::animation::Property;
 
-use crate::core::{common::commons::Handle, gaphics::common::gl_types::SkinMode, resource::provider::ResourceProvider};
+use crate::{common::{commons::Handle, provider::ResourceProvider}, core::gaphics::common::gl_types::SkinMode};
+
 
 /// Сервис для вычисления матриц костей.
 /// Использует `dyn ResourceProvider` для доступа к скелетам и анимациям.
@@ -15,7 +16,7 @@ impl AnimationEvaluator {
     /// Создаёт новый `AnimationEvaluator`.
     ///
     /// # Arguments
-    /// * `resources` - `Arc<dyn ResourceProvider>` (например, `Arc<ResourceManager>`).
+    /// * `resources` - `Arc<dyn ResourceProvider>` (например, `Arc<ResourceProvider>`).
     /// * `skin_mode` - начальный режим скиннинга.
     pub fn new(resources: Arc<dyn ResourceProvider + Send + Sync>) -> Self {
         Self { resources:resources, skin_mode:SkinMode::None, }
