@@ -71,7 +71,8 @@ impl TacticalRenderEngine {
                 compatible_surface: Some(&surface),
                 force_fallback_adapter: false,
             })
-            .await?;
+            .await
+            .ok_or_else(|| anyhow::anyhow!("No suitable graphics adapter"))?;
 
         let (device, queue) = adapter
             .request_device(
@@ -125,7 +126,8 @@ impl TacticalRenderEngine {
                 compatible_surface: None,
                 force_fallback_adapter: false,
             })
-            .await?;
+            .await
+            .ok_or_else(|| anyhow::anyhow!("No suitable headless adapter"))?;
 
         let (device, queue) = adapter
             .request_device(
@@ -203,7 +205,7 @@ impl TacticalRenderEngine {
         Camera,
         DirectionalLightUniform,
     )> {
-        let instance_manager = InstanceManager::new(Arc::clone(device), Arc::clone(queue));
+        let instance_manager = InstanceManager::new(Arc::clone(device), Arc::clone(queue))?;
         let renderer = InstancedRenderer::new(device.as_ref(), config, &instance_manager)?;
         let picking = PickingManager::new(device.as_ref(), config.width, config.height);
         let camera = Camera::new(config.width as f32 / config.height as f32);
