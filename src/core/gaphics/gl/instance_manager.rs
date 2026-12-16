@@ -1,4 +1,5 @@
-﻿use anyhow::Result;
+﻿// InstanceManager.rs
+use anyhow::Result;
 use glam::{Mat4};
 use std::collections::HashMap;
 use wgpu::{Device, Queue, Buffer, BufferUsages, BufferDescriptor, BufferAddress, BindGroup, BindGroupLayout, BindGroupDescriptor, BindGroupEntry};

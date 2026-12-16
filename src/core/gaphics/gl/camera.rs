@@ -74,4 +74,11 @@ impl Camera {
     pub fn set_aspect(&mut self, width: u32, height: u32) {
         self.aspect = width as f32 / height as f32;
     }
+
+    pub fn look_at(&mut self, target: glam::Vec3) {
+        let dir = (target - self.position).normalize();
+        self.pitch = dir.y.clamp(-1.0, 1.0).asin();
+        self.yaw = dir.z.atan2(dir.x);
+    }
+    
 }

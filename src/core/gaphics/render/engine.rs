@@ -1,48 +1,31 @@
 use anyhow::Result;
+use std::sync::Arc;
+use crate::common::commons::Handle;
+use crate::core::gaphics::common::gl_types::SkinMode;
+use crate::core::gaphics::common::types::{RawAnimation, RawMaterial, RawMesh, RawSkeleton};
+use crate::core::gaphics::gl::camera::Camera;
+use crate::core::gaphics::gl::lighting::DirectionalLightUniform;
+use crate::core::gaphics::render::scene::RenderScene;
 
-use crate::{common::provider::ResourceProvider, core::gaphics::{common::gl_types::SkinMode, gl::{camera::Camera, lighting::DirectionalLightUniform}, render::scene::RenderScene}};
-
-/// Высокоуровневый интерфейс рендер-подсистемы.
-/// Владеет всеми GPU-ресурсами (Device, Queue, Surface, pipelines, буферы).
-/// Внешний код (main) не имеет доступа к низкоуровневым wgpu-объектам.
 pub trait RenderEngine {
-    /// Загрузить/обновить рендер-состояние из сцены:
-    /// инстансы, костные матрицы, материалы, submeshes, статику.
-    fn update_scene<T: ResourceProvider>(
-        &mut self,
-        scene: &RenderScene,
-        resources: &T,
-        time: f32,
-    ) -> Result<()>;
-
-    /// Полный цикл кадра: acquire → render → submit → present.
+    // Per-frame
+    fn sync_render_scene(&mut self, scene: &RenderScene) -> Result<()>;
     fn render_frame(&mut self) -> Result<()>;
-
-    /// GPU picking под координатами пикселя. Возвращает `instance_id` или `None`.
-    /// Вызывать **вне** `render_frame` (после него), не во время.
     fn pick(&mut self, x: u32, y: u32) -> Option<u32>;
-
-    /// Изменение размеров окна/свопа.
     fn resize(&mut self, width: u32, height: u32);
     fn size(&self) -> (u32, u32);
 
-    /// Доступ к камере (для обработки ввода в main).
+    // View
     fn camera_mut(&mut self) -> &mut Camera;
     fn camera(&self) -> &Camera;
-
-    /// Установить/получить источник света.
     fn set_light(&mut self, light: DirectionalLightUniform);
     fn light(&self) -> &DirectionalLightUniform;
-
-    /// Скиннинг-режим (переключатель для отладки).
     fn set_skin_mode(&mut self, mode: SkinMode);
     fn skin_mode(&self) -> SkinMode;
 
-    /// Временный escape-hatch: доступ к GPU для регистрации raw-мешей
-    /// (сцены/фабрики пока создают GPU-меши снаружи).
-    /// TODO: заменить на `register_raw_mesh(handle, raw) -> Result<()>`
-    ///       после того, как фабрика переедет на CPU-описание.
-    fn device_handle(&self) -> std::sync::Arc<wgpu::Device>;
-    fn queue_handle(&self) -> std::sync::Arc<wgpu::Queue>;
+    // Push — регистрация ресурсов (одноразово)
+    fn register_mesh(&mut self, handle: Handle, raw: RawMesh) -> Result<usize>;
+    fn register_material(&mut self, handle: Handle, raw: &RawMaterial) -> Result<()>;
+    fn register_skeleton(&mut self, handle: Handle, skeleton: Arc<RawSkeleton>);
+    fn register_animation(&mut self, handle: Handle, animation: Arc<RawAnimation>);
 }
-
