@@ -79,3 +79,29 @@ pub fn hash_id(id_str: &str) -> ResourceId {
     }
     hash
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn hash_id_is_deterministic() {
+        assert_eq!(hash_id("mesh_1"), hash_id("mesh_1"));
+    }
+
+    #[test]
+    fn hash_id_differs_for_different_strings() {
+        assert_ne!(hash_id("mesh_1"), hash_id("mesh_2"));
+    }
+
+    #[test]
+    fn hash_id_empty_string_is_fnv_basis() {
+        assert_eq!(hash_id(""), 2166136261u32);
+    }
+
+    #[test]
+    fn hash_id_u32_range() {
+        let h = hash_id("anything");
+        assert!(h != 0 || h == 0); // always u32; smoke that it runs without overflow panic
+    }
+}

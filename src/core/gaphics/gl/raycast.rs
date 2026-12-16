@@ -1,6 +1,6 @@
 use glam::{Vec3, Mat4};
 
-use crate::core::gaphics::common::{structures::Aabb, types::GpuMesh};
+use crate::core::gaphics::common::{structures::Aabb, structures::Vertex, types::GpuMesh};
 
 #[derive(Debug, Clone)]
 pub struct Ray {
@@ -85,15 +85,13 @@ fn ray_triangle_intersection(
     }
 }
 
-fn ray_mesh_intersection(ray: &Ray, mesh: &GpuMesh) -> Option<(f32, Vec3, Vec3)> {
-    if ray.intersects_aabb(&mesh.local_aabb).is_none() {
+fn ray_mesh_intersection(ray: &Ray, vertices: &[Vertex], indices: &[u32], aabb: &Aabb) -> Option<(f32, Vec3, Vec3)> {
+    if ray.intersects_aabb(aabb).is_none() {
         return None;
     }
 
     let mut closest_t = f32::INFINITY;
     let mut closest_normal = Vec3::ZERO;
-    let vertices = &mesh.cpu_vertices;
-    let indices = &mesh.cpu_indices;
 
     for chunk in indices.chunks_exact(3) {
         let i0 = chunk[0] as usize;
@@ -116,6 +114,91 @@ fn ray_mesh_intersection(ray: &Ray, mesh: &GpuMesh) -> Option<(f32, Vec3, Vec3)>
         Some((closest_t, point, closest_normal))
     } else {
         None
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use glam::Vec3;
+    use crate::core::gaphics::common::structures::{Aabb, Vertex};
+
+    fn quad_mesh_parts() -> (Vec<Vertex>, Vec<u32>, Aabb) {
+        let v = |p: [f32; 3]| Vertex {
+            position: p,
+            normal: [0.0, 0.0, 1.0],
+            tex_coord: [0.0, 0.0],
+            joints: [0; 4],
+            weights: [0.0; 4],
+        };
+        let vertices = vec![
+            v([-0.5, -0.5, 0.0]),
+            v([0.5, -0.5, 0.0]),
+            v([0.5, 0.5, 0.0]),
+            v([-0.5, 0.5, 0.0]),
+        ];
+        let indices = vec![0, 1, 2, 0, 2, 3];
+        let aabb = Aabb { min: Vec3::new(-0.5, -0.5, 0.0), max: Vec3::new(0.5, 0.5, 0.0) };
+        (vertices, indices, aabb)
+    }
+
+    #[test]
+    fn ray_new_normalizes_direction() {
+        let r = Ray::new(Vec3::ZERO, Vec3::new(0.0, 0.0, 2.0));
+        assert!((r.direction.length() - 1.0).abs() < 1e-6);
+    }
+
+    #[test]
+    fn ray_intersects_aabb_hit_and_miss() {
+        let aabb = Aabb { min: Vec3::new(-1.0, -1.0, -1.0), max: Vec3::new(1.0, 1.0, 1.0) };
+        let hit = Ray::new(Vec3::new(0.0, 0.0, -5.0), Vec3::Z);
+        assert!(hit.intersects_aabb(&aabb).is_some());
+        let miss = Ray::new(Vec3::new(5.0, 5.0, -5.0), Vec3::Z);
+        assert!(miss.intersects_aabb(&aabb).is_none());
+    }
+
+    #[test]
+    fn ray_triangle_intersection_hit_and_miss() {
+        let ray = Ray::new(Vec3::new(0.0, 0.0, -1.0), Vec3::Z);
+        let hit = ray_triangle_intersection(&ray, Vec3::new(-0.5, -0.5, 0.0), Vec3::new(0.5, -0.5, 0.0), Vec3::new(0.0, 0.5, 0.0));
+        assert!(hit.is_some());
+        let miss = ray_triangle_intersection(&ray, Vec3::new(5.0, 5.0, 0.0), Vec3::new(6.0, 5.0, 0.0), Vec3::new(5.0, 6.0, 0.0));
+        assert!(miss.is_none());
+    }
+
+    #[test]
+    fn ray_mesh_intersection_returns_closest() {
+        let ray = Ray::new(Vec3::new(0.0, 0.0, -1.0), Vec3::Z);
+        let (vertices, indices, aabb) = quad_mesh_parts();
+        let res = ray_mesh_intersection(&ray, &vertices, &indices, &aabb);
+        assert!(res.is_some());
+        let (t, point, _normal) = res.unwrap();
+        assert!(t > 0.0);
+        assert!((point.z - 0.0).abs() < 1e-5);
+    }
+
+    #[test]
+    fn ray_mesh_intersection_aabb_miss_short_circuits() {
+        let ray = Ray::new(Vec3::new(10.0, 10.0, -1.0), Vec3::Z);
+        let (vertices, indices, aabb) = quad_mesh_parts();
+        assert!(ray_mesh_intersection(&ray, &vertices, &indices, &aabb).is_none());
+    }
+
+    #[test]
+    fn raycast_scene_returns_none_for_empty() {
+        let ray = Ray::new(Vec3::ZERO, Vec3::Z);
+        let res = raycast_scene(&ray, |_: u32| false);
+        assert!(res.is_none());
+    }
+
+    #[test]
+    fn ray_transform_round_trips() {
+        let ray = Ray::new(Vec3::new(1.0, 2.0, 3.0), Vec3::new(0.0, 0.0, 1.0));
+        let m = Mat4::from_translation(Vec3::new(5.0, 0.0, 0.0));
+        let moved = ray.transform(m);
+        let back = moved.transform(m.inverse());
+        assert!((back.origin - ray.origin).length() < 1e-5);
+        assert!((back.direction - ray.direction).length() < 1e-5);
     }
 }
 
@@ -153,6 +236,6 @@ where
             }
         }
     });
- */
+     */
     closest_hit
 }

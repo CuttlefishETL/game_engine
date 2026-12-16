@@ -72,8 +72,8 @@ async fn run() -> anyhow::Result<()> {
     // use a throwaway arena — the values only need to be unique and stable.
     // -----------------------------------------------------------------------
     let mut arena = thunderdome::Arena::<()>::new();
-    let mesh_handle: Handle = arena.alloc(());
-    let mat_handle: Handle = arena.alloc(());
+    let mesh_handle: Handle = arena.insert(());
+    let mat_handle: Handle = arena.insert(());
 
     engine.register_mesh(mesh_handle, unit_quad())?;
     engine.register_material(mat_handle, &white_material())?;

@@ -108,3 +108,43 @@ impl Aabb {
         Self { min, max }
     }
 }
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn aabb_from_vertices_computes_min_max() {
+        let v = |p: [f32; 3]| Vertex { position: p, normal: [0.0, 0.0, 1.0], tex_coord: [0.0, 0.0], joints: [0; 4], weights: [0.0; 4] };
+        let vertices = vec![v([1.0, 2.0, 3.0]), v([-1.0, -2.0, -3.0]), v([0.5, 0.5, 0.5])];
+        let aabb = Aabb::from_vertices(&vertices);
+        assert_eq!(aabb.min, glam::Vec3::new(-1.0, -2.0, -3.0));
+        assert_eq!(aabb.max, glam::Vec3::new(1.0, 2.0, 3.0));
+    }
+
+    #[test]
+    fn aabb_from_empty_vertices_is_inf_splat() {
+        let aabb = Aabb::from_vertices(&[]);
+        assert!(aabb.min.x.is_infinite());
+        assert!(aabb.max.x.is_infinite());
+    }
+
+    #[test]
+    fn material_override_defaults_to_none() {
+        let ov = MaterialOverride::default();
+        assert!(ov.base_color_factor.is_none());
+        assert!(ov.metallic_factor.is_none());
+        assert!(ov.roughness_factor.is_none());
+        assert!(ov.emissive_factor.is_none());
+        assert!(ov.double_sided.is_none());
+    }
+
+    #[test]
+    fn material_override_clone_preserves_values() {
+        let mut ov = MaterialOverride::default();
+        ov.metallic_factor = Some(0.42);
+        ov.double_sided = Some(true);
+        let ov2 = ov.clone();
+        assert_eq!(ov2.metallic_factor, Some(0.42));
+        assert_eq!(ov2.double_sided, Some(true));
+    }
+}

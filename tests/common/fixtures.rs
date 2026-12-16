@@ -1,5 +1,13 @@
-use game_engine::{RawMesh, RawMaterial, Vertex, Aabb};
-use glam::Vec3;
+﻿use game_engine::{RawMesh, RawMaterial, Vertex};
+
+pub fn setup_basic_assets(engine: &mut dyn game_engine::RenderEngine) -> (game_engine::Handle, game_engine::Handle) {
+    let mut arena = thunderdome::Arena::<()>::new();
+    let mesh_handle = arena.insert(());
+    let mat_handle = arena.insert(());
+    let _idx = engine.register_mesh(mesh_handle, unit_quad()).expect("register mesh");
+    let _mat_idx = engine.register_material(mat_handle, &white_material()).expect("register material");
+    (mesh_handle, mat_handle)
+}
 
 pub fn unit_quad() -> RawMesh {
     let v = |p: [f32; 3]| Vertex {
@@ -11,8 +19,8 @@ pub fn unit_quad() -> RawMesh {
     };
     RawMesh {
         vertices: vec![
-            v([-0.5, -0.5, 0.0]), v([ 0.5, -0.5, 0.0]),
-            v([ 0.5,  0.5, 0.0]), v([-0.5,  0.5, 0.0]),
+            v([-0.5, -0.5, 0.0]), v([0.5, -0.5, 0.0]),
+            v([0.5, 0.5, 0.0]), v([-0.5, 0.5, 0.0]),
         ],
         indices: vec![0, 1, 2, 0, 2, 3],
         material_ids: vec![],
@@ -29,6 +37,3 @@ pub fn white_material() -> RawMaterial {
         double_sided: false,
     }
 }
-
-pub fn simple_skeleton() -> RawSkeleton { /* 2 кости, identity inverse bind */ }
-pub fn simple_animation() -> RawAnimation { /* 1 канал, translation 0→1 */ }
