@@ -26,6 +26,9 @@ egui = "0.27"
 egui-winit = "0.27"
 egui-wgpu = "0.27"
 
+[lib]
+name = "game_engine"
+path = "src/lib.rs"
 
 [profile.release]
 opt-level = "z"
