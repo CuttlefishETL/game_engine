@@ -1,7 +1,7 @@
 // Static shader — 96-byte InstanceData stride.
 // Bind map: 0 uniforms · 1 picking · 2 instance data (b0) + instance id (b1).
 
-struct InstanceData { model_matrix: mat4x4<f32>, bone_offset: u32, _pad1: vec3<u32>, color: vec4<f32>, }
+struct InstanceData { model_matrix: mat4x4<f32>, bone_offset: u32, _pad1: u32, color: vec4<f32>, }
 
 @group(0) @binding(0) var<uniform> u_uniforms: Uniforms;
 @group(1) @binding(0) var<uniform> u_picking: PickingUniforms;

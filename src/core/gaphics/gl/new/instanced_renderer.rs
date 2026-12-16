@@ -105,7 +105,6 @@ impl InstancedRenderer {
             instance_manager.instance_layout(),
             instance_manager.bone_layout(),
             instance_manager.material_layout(),
-            instance_manager.instance_id_layout(),
             &picking_uniform_layout,
         );
         let static_renderer = static_::StaticRenderer::new(
@@ -113,7 +112,6 @@ impl InstancedRenderer {
             &uniform_layout,
             instance_manager.static_instance_layout(),
             instance_manager.material_layout(),
-            instance_manager.static_instance_id_layout(),
             &picking_uniform_layout,
         );
 

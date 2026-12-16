@@ -118,11 +118,11 @@ impl InstanceManager {
 
         let animated = animated::AnimatedInstanceManager::new(
             Arc::clone(&device), Arc::clone(&queue),
-            Arc::clone(&bone_layout), Arc::clone(&instance_layout), Arc::clone(&instance_id_layout), Arc::clone(&material_layout),
+            Arc::clone(&bone_layout), Arc::clone(&instance_layout), Arc::clone(&material_layout),
         );
         let static_ = static_::StaticInstanceManager::new(
             Arc::clone(&device), Arc::clone(&queue),
-            Arc::clone(&static_instance_layout), Arc::clone(&static_instance_id_layout), Arc::clone(&material_layout),
+            Arc::clone(&static_instance_layout), Arc::clone(&material_layout),
         );
 
         Ok(Self {
@@ -206,10 +206,8 @@ impl InstanceManager {
 
     pub fn bone_layout(&self) -> &BindGroupLayout { self.animated.bone_layout() }
     pub fn instance_layout(&self) -> &BindGroupLayout { self.animated.instance_layout() }
-    pub fn instance_id_layout(&self) -> &BindGroupLayout { self.animated.instance_id_layout() }
     pub fn material_layout(&self) -> &BindGroupLayout { self.animated.material_layout() }
     pub fn static_instance_layout(&self) -> &BindGroupLayout { self.static_.static_instance_layout() }
-    pub fn static_instance_id_layout(&self) -> &BindGroupLayout { self.static_.static_instance_id_layout() }
 
     pub fn for_each_animated_pick_data<F>(&self, mut f: F)
     where F: FnMut(Handle, &[Mat4], &[u32]) {

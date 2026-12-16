@@ -39,7 +39,6 @@ impl StaticInstanceManager {
         device: Arc<Device>,
         queue: Arc<Queue>,
         static_instance_layout: Arc<BindGroupLayout>,
-        _static_instance_id_layout: Arc<BindGroupLayout>,
         material_layout: Arc<BindGroupLayout>,
     ) -> Self {
         Self {
@@ -137,7 +136,6 @@ impl StaticRenderer {
         uniform_layout: &BindGroupLayout,
         static_instance_layout: &BindGroupLayout,
         _material_layout: &BindGroupLayout,
-        _static_instance_id_layout: &BindGroupLayout,
         picking_uniform_layout: &BindGroupLayout,
     ) -> Self {
         let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
@@ -238,9 +236,7 @@ impl StaticRenderer {
     ) -> Result<()> {
         render_pass.set_pipeline(if is_picking { &self.picking_pipeline } else { &self.pipeline });
         render_pass.set_bind_group(0, uniform_bg, &[]);
-        if is_picking {
-            render_pass.set_bind_group(1, picking_uniform_bg, &[]);
-        }
+        render_pass.set_bind_group(1, picking_uniform_bg, &[]);
         for group in static_manager.groups().values() {
             let gpu_mesh = &mesh_pool[group.mesh_index];
             render_pass.set_bind_group(2, &group.bind_group, &[]);

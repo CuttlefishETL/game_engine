@@ -20,8 +20,6 @@ pub struct AnimatedGroup {
     pub bone_matrices: Vec<[f32; 16]>,
     pub instance_buffer: Buffer,
     pub instance_bind_group: BindGroup,
-    pub instance_id_buffer: Buffer,
-    pub instance_id_bind_group: BindGroup,
     pub submeshes: Vec<(usize, BindGroup)>,
     pub instance_ids: Vec<u32>,
     last_instance_count: usize,
@@ -33,7 +31,6 @@ pub struct AnimatedInstanceManager {
     bone_bind_group: BindGroup,
     bone_layout: Arc<BindGroupLayout>,        // изменено
     instance_layout: Arc<BindGroupLayout>,    // изменено
-    instance_id_layout: Arc<BindGroupLayout>, // изменено
     material_layout: Arc<BindGroupLayout>,    // изменено
     animation_evaluator: AnimationEvaluator,
     total_bone_matrices_count: usize,
@@ -52,7 +49,6 @@ impl AnimatedInstanceManager {
         queue: Arc<Queue>,
         bone_layout: Arc<BindGroupLayout>,        // изменён тип
         instance_layout: Arc<BindGroupLayout>,    // изменён тип
-        instance_id_layout: Arc<BindGroupLayout>, // изменён тип
         material_layout: Arc<BindGroupLayout>,    // изменён тип
     ) -> Self {
         let dummy_buffer = device.create_buffer(&BufferDescriptor {
@@ -75,7 +71,6 @@ impl AnimatedInstanceManager {
             bone_bind_group: dummy_bind_group,
             bone_layout,
             instance_layout,
-            instance_id_layout,
             material_layout,
             animation_evaluator: AnimationEvaluator::new(),
             total_bone_matrices_count: 0,
@@ -171,35 +166,31 @@ impl AnimatedInstanceManager {
                         contents: bytemuck::cast_slice(&old_group.instances),
                         usage: BufferUsages::STORAGE | BufferUsages::COPY_DST,
                     });
-                    let new_bg = self.device.create_bind_group(&BindGroupDescriptor {
-                        label: Some("Instance Bind Group"),
-                        layout: &self.instance_layout,
-                        entries: &[BindGroupEntry {
-                            binding: 0,
-                            resource: new_buffer.as_entire_binding(),
-                        }],
-                    });
                     let new_id_buffer = self.device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
                         label: Some("Instance ID Buffer"),
                         contents: bytemuck::cast_slice(&old_group.instance_ids),
                         usage: BufferUsages::STORAGE,
                     });
-                    let new_id_bg = self.device.create_bind_group(&BindGroupDescriptor {
-                        label: Some("Instance ID Bind Group"),
-                        layout: &self.instance_id_layout,
-                        entries: &[BindGroupEntry {
-                            binding: 0,
-                            resource: new_id_buffer.as_entire_binding(),
-                        }],
+                    let new_bg = self.device.create_bind_group(&BindGroupDescriptor {
+                        label: Some("Instance Bind Group"),
+                        layout: &self.instance_layout,
+                        entries: &[
+                            BindGroupEntry {
+                                binding: 0,
+                                resource: new_buffer.as_entire_binding(),
+                            },
+                            BindGroupEntry {
+                                binding: 1,
+                                resource: new_id_buffer.as_entire_binding(),
+                            },
+                        ],
                     });
                     old_group.instance_buffer = new_buffer;
                     old_group.instance_bind_group = new_bg;
-                    old_group.instance_id_buffer = new_id_buffer;
-                    old_group.instance_id_bind_group = new_id_bg;
                     old_group.last_instance_count = instances_len;
                 } else {
                     self.queue.write_buffer(&old_group.instance_buffer, 0, bytemuck::cast_slice(&old_group.instances));
-                    self.queue.write_buffer(&old_group.instance_id_buffer, 0, bytemuck::cast_slice(&old_group.instance_ids));
+                    self.queue.write_buffer(&old_group.instance_buffer, 0, bytemuck::cast_slice(&old_group.instance_ids));
                 }
                 new_groups.insert(key, old_group);
             } else {
@@ -208,39 +199,34 @@ impl AnimatedInstanceManager {
                     contents: bytemuck::cast_slice(&instances_data),
                     usage: BufferUsages::STORAGE | BufferUsages::COPY_DST,
                 });
-                let instance_bind_group = self.device.create_bind_group(&BindGroupDescriptor {
-                    label: Some("Instance Bind Group"),
-                    layout: &self.instance_layout,
-                    entries: &[BindGroupEntry {
-                        binding: 0,
-                        resource: instance_buffer.as_entire_binding(),
-                    }],
-                });
                 let instance_id_buffer = self.device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
                     label: Some("Instance ID Buffer"),
                     contents: bytemuck::cast_slice(&instance_ids),
                     usage: BufferUsages::STORAGE,
                 });
-                let instance_id_bind_group = self.device.create_bind_group(&BindGroupDescriptor {
-                    label: Some("Instance ID Bind Group"),
-                    layout: &self.instance_id_layout,
-                    entries: &[BindGroupEntry {
-                        binding: 0,
-                        resource: instance_id_buffer.as_entire_binding(),
-                    }],
+                let instance_bind_group = self.device.create_bind_group(&BindGroupDescriptor {
+                    label: Some("Instance Bind Group"),
+                    layout: &self.instance_layout,
+                    entries: &[
+                        BindGroupEntry {
+                            binding: 0,
+                            resource: instance_buffer.as_entire_binding(),
+                        },
+                        BindGroupEntry {
+                            binding: 1,
+                            resource: instance_id_buffer.as_entire_binding(),
+                        },
+                    ],
                 });
                 let group = AnimatedGroup {
                     instances: instances_data,
                     bone_matrices,
                     instance_buffer,
                     instance_bind_group,
-                    instance_id_buffer,
-                    instance_id_bind_group,
                     submeshes: Vec::new(),
                     instance_ids,
                     last_instance_count: instances_len,
                 };
-                new_groups.insert(key, group);
             }
         }
         self.groups = new_groups;
@@ -273,7 +259,6 @@ impl AnimatedInstanceManager {
 
     pub fn bone_layout(&self) -> &BindGroupLayout { &self.bone_layout }
     pub fn instance_layout(&self) -> &BindGroupLayout { &self.instance_layout }
-    pub fn instance_id_layout(&self) -> &BindGroupLayout { &self.instance_id_layout }
     pub fn material_layout(&self) -> &BindGroupLayout { &self.material_layout }
 
     pub fn set_skin_mode(&mut self, mode: SkinMode) { self.skin_mode = mode; }
@@ -293,7 +278,6 @@ impl AnimatedRenderer {
         instance_layout: &BindGroupLayout,
         bone_layout: &BindGroupLayout,
         material_layout: &BindGroupLayout,
-        instance_id_layout: &BindGroupLayout,
         picking_uniform_layout: &BindGroupLayout,
     ) -> Self {
         let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
@@ -344,7 +328,7 @@ impl AnimatedRenderer {
         });
         let picking_pipeline_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: Some("Picking Pipeline Layout Animated"),
-            bind_group_layouts: &[uniform_layout, picking_uniform_layout, bone_layout, instance_layout],
+            bind_group_layouts: &[uniform_layout, picking_uniform_layout, instance_layout, bone_layout],
             push_constant_ranges: &[],
         });
         let picking_pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
