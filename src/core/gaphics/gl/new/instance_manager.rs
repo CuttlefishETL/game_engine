@@ -11,7 +11,6 @@ use wgpu::{BindGroup, BindGroupLayout, Buffer, BufferUsages, Device, Queue};
 use wgpu::util::DeviceExt;
 
 use crate::common::commons::Handle;
-use crate::core::gaphics::common::structures::MaterialOverride;
 use crate::core::gaphics::common::types::{GpuMesh, RawAnimation, RawMaterial, RawMesh, RawSkeleton};
 use crate::core::gaphics::common::gl_types::SkinMode;
 use crate::core::gaphics::gl::material_uniform::MaterialUniform;

@@ -1,8 +1,8 @@
-use std::sync::Arc;
 use glam::{Mat4, Quat, Vec3};
 use gltf::animation::Property;
 
-use crate::{common::commons::{Handle, ResourceId}, core::gaphics::common::gl_types::SkinMode, core::gaphics::common::types::{RawAnimation, RawSkeleton}};
+use crate::core::gaphics::common::gl_types::SkinMode;
+use crate::core::gaphics::common::types::{RawAnimation, RawSkeleton};
 
 /// Сервис для вычисления матриц костей.
 /// Данные скелета/анимации приходят параметрами — без `ResourceProvider`.

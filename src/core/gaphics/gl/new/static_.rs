@@ -4,16 +4,14 @@ use std::sync::Arc;
 use wgpu::util::DeviceExt;
 use wgpu::{
     BindGroup, BindGroupDescriptor, BindGroupEntry, BindGroupLayout, Buffer,
-    BufferDescriptor, BufferUsages, Device, Queue, RenderPass, RenderPipeline,
+    BufferUsages, Device, Queue, RenderPass, RenderPipeline,
     SurfaceConfiguration, TextureFormat,
 };
-use wgpu::util::DeviceExt as _;
 use bytemuck;
 
 use crate::common::commons::Handle;
 use crate::core::gaphics::common::structures::MaterialOverride;
 use crate::core::gaphics::common::types::GpuMesh;
-use crate::core::gaphics::common::Vertex;
 use crate::core::gaphics::gl::material_uniform::MaterialUniform;
 use crate::core::gaphics::gl::new::instance_manager::MaterialGpu;
 use crate::core::gaphics::render::scene::RenderInstance;
@@ -187,7 +185,7 @@ impl StaticRenderer {
         });
         let pipeline_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: Some("Static Pipeline Layout"),
-            bind_group_layouts: &[uniform_layout, static_instance_layout, material_layout],
+            bind_group_layouts: &[uniform_layout, picking_uniform_layout, material_layout, static_instance_layout, static_instance_id_layout],
             push_constant_ranges: &[],
         });
         let pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
@@ -229,7 +227,7 @@ impl StaticRenderer {
         });
         let picking_pipeline_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: Some("Picking Pipeline Layout Static"),
-            bind_group_layouts: &[uniform_layout, static_instance_layout, material_layout, static_instance_id_layout, picking_uniform_layout],
+            bind_group_layouts: &[uniform_layout, picking_uniform_layout, material_layout, static_instance_layout, static_instance_id_layout],
             push_constant_ranges: &[],
         });
         let picking_pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {

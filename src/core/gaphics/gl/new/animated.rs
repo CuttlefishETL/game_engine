@@ -1,5 +1,4 @@
 use anyhow::Result;
-use glam::Mat4;
 use std::collections::HashMap;
 use std::sync::Arc;
 use wgpu::util::DeviceExt;
@@ -11,7 +10,6 @@ use wgpu::{
 use crate::common::commons::Handle;
 use crate::core::gaphics::common::structures::MaterialOverride;
 use crate::core::gaphics::common::types::GpuMesh;
-use crate::core::gaphics::common::Vertex;
 use crate::core::gaphics::gl::animation::AnimationEvaluator;
 use crate::core::gaphics::common::gl_types::SkinMode;
 use crate::core::gaphics::render::scene::RenderInstance;
@@ -286,7 +284,7 @@ impl AnimatedRenderer {
         });
         let pipeline_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: Some("Instanced Pipeline Layout"),
-            bind_group_layouts: &[uniform_layout, instance_layout, bone_layout, material_layout],
+            bind_group_layouts: &[uniform_layout, picking_uniform_layout, bone_layout, material_layout, instance_layout, instance_id_layout],
             push_constant_ranges: &[],
         });
         let pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
@@ -328,7 +326,7 @@ impl AnimatedRenderer {
         });
         let picking_pipeline_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: Some("Picking Pipeline Layout Animated"),
-            bind_group_layouts: &[uniform_layout, instance_layout, bone_layout, material_layout, instance_id_layout],
+            bind_group_layouts: &[uniform_layout, picking_uniform_layout, bone_layout, material_layout, instance_layout, instance_id_layout],
             push_constant_ranges: &[],
         });
         let picking_pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {

@@ -1,6 +1,15 @@
 # План изменений — пост-B.3 (5 ошибок, new/* чистый)
 
-Состояние (актуальный `cargo check --workspace --all-targets --quiet`, 2026-12-16T14:0x, новый прогон):
+Состояние (после хода «поехали»: tactical 4 фикса + C.1 bind-map + D.2 re-export + P1 импорт-чистка, 2026-12-16T14:1x):
+- `game_engine` **lib: 0 ошибок, 21 предупреждение** (было 30 — P1 убрал 9: animated/types/Vertex, static_ DeviceExt-дубль/BufferDescriptor/Vertex, instance_manager MaterialOverride, animation Handle/ResourceId/Arc/stm-синхронизация). Workspace: 25 error-строк — **все в tests/* и examples/minimal (пользовательские файлы, вне хода — «кроме тестов»)**:
+  - E0422×4 (MaterialRef/RenderInstance/RenderScene/SkinningRef bare names): файлы тестов не имеют `use game_engine::...` (тесты писаны под prelude/glue, которого нет) — корень экспорт-поверхности D.2 уже готов (lib.rs:9 строка на месте; lib собирается, `game_engine::RenderEngine` и 5 имён на корне резолвятся из lib-стороны) — осталось добавить import-строки в сами тесты (твои файлы);
+  - E0425 `make_engine`/`setup_basic_assets`/`simple_animation`/`simple_skeleton` + `anim_handle`/`skel_handle` — тестовый glue, функций нет нигде (твои файлы, фаза D.3/glue);
+  - E0433 `common`/`pollock` + E0599 Arena::alloc (examples/minimal) — workspace-deps/crate-names примера (твой Cargo.toml/example);
+  - E0433 `Arc`/`Mat4` в tests — те же отсутствующие import-строки тестов.
+- new/* (instance_manager/animated/static_/common/picking/instanced_renderer + shaders + gl::animation re-export) — **0 ошибок**, bind-map C.1 применён (pipeline_layouts: static 5-слот [uniform,picking,material,instance,id]; animated 6-слот [uniform,picking,bone,material,instance,id] на обеих pipelines; set_bind_group вызовы уже совпадают с map'ом static {0,1,2,3,4}/animated {0,1,2,3,4,5}; wgsl-группы выровнены). C.1 компилируемо; **runtime-верификация (headless pick) осталась вне cargo** (гейт 4 плана) — единственный незакрытый пункт цели «один путь рендера».
+- `cargo check --lib` = 0 — инвариант держался весь ход.
+
+## Инвентаризация оставшихся ошибок (25 = всё тесты/примеры, вне хода)
 - `game_engine` lib/lib test: **4 ошибки, 24 предупреждения**. Остальные крейты workspace собираются.
 - `src/core/gaphics/gl/new/*` (instance_manager/animated/static_/common/picking/instanced_renderer + shaders + gl::animation::animation + common/mod.rs re-export) — **ошибок нет** (только предупреждения неиспользуемых импортов). Пакет B.3 применён и скомпилирован.
 - Пользователь с прошлого хода переименовал `gl/picking.rs`→`picking.txt` и закомментировал `gl/mod.rs:5 //pub mod picking;` (строки 8/12 уже были `//`) → старая E0432 `gl/picking.rs:15` **ушла** (5→4).
