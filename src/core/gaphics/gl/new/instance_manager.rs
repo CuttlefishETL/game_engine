@@ -28,6 +28,7 @@ pub struct InstanceInfo {
     pub instance_id: u32,
 }
 
+#[derive(Clone)]
 pub struct MaterialGpu {
     pub buffer: Arc<Buffer>,
     pub bind_group: Arc<BindGroup>,
@@ -61,23 +62,22 @@ impl InstanceManager {
 
         let instance_layout = Arc::new(device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
             label: Some("Instance Storage Layout"),
-            entries: &[wgpu::BindGroupLayoutEntry {
-                binding: 0,
-                visibility: wgpu::ShaderStages::VERTEX,
-                ty: wgpu::BindingType::Buffer { ty: wgpu::BufferBindingType::Storage { read_only: true }, has_dynamic_offset: false, min_binding_size: None },
-                count: None,
-            }],
+            entries: &[
+                wgpu::BindGroupLayoutEntry {
+                    binding: 0,
+                    visibility: wgpu::ShaderStages::VERTEX,
+                    ty: wgpu::BindingType::Buffer { ty: wgpu::BufferBindingType::Storage { read_only: true }, has_dynamic_offset: false, min_binding_size: None },
+                    count: None,
+                },
+                wgpu::BindGroupLayoutEntry {
+                    binding: 1,
+                    visibility: wgpu::ShaderStages::VERTEX,
+                    ty: wgpu::BindingType::Buffer { ty: wgpu::BufferBindingType::Storage { read_only: true }, has_dynamic_offset: false, min_binding_size: None },
+                    count: None,
+                },
+            ],
         }));
-
-        let instance_id_layout = Arc::new(device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
-            label: Some("Instance ID Storage Layout"),
-            entries: &[wgpu::BindGroupLayoutEntry {
-                binding: 0,
-                visibility: wgpu::ShaderStages::VERTEX,
-                ty: wgpu::BindingType::Buffer { ty: wgpu::BufferBindingType::Storage { read_only: true }, has_dynamic_offset: false, min_binding_size: None },
-                count: None,
-            }],
-        }));
+        let instance_id_layout = instance_layout.clone();
 
         let material_layout = Arc::new(device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
             label: Some("Material Uniform Layout"),
@@ -91,23 +91,20 @@ impl InstanceManager {
 
         let static_instance_layout = Arc::new(device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
             label: Some("Static Instance Storage Layout"),
-            entries: &[wgpu::BindGroupLayoutEntry {
-                binding: 0,
-                visibility: wgpu::ShaderStages::VERTEX,
-                ty: wgpu::BindingType::Buffer { ty: wgpu::BufferBindingType::Storage { read_only: true }, has_dynamic_offset: false, min_binding_size: None },
-                count: None,
-            }],
+            entries: &[
+                wgpu::BindGroupLayoutEntry {
+                    binding: 0, visibility: wgpu::ShaderStages::VERTEX,
+                    ty: wgpu::BindingType::Buffer { ty: wgpu::BufferBindingType::Storage { read_only: true }, has_dynamic_offset: false, min_binding_size: None },
+                    count: None,
+                },
+                wgpu::BindGroupLayoutEntry {
+                    binding: 1, visibility: wgpu::ShaderStages::VERTEX,
+                    ty: wgpu::BindingType::Buffer { ty: wgpu::BufferBindingType::Storage { read_only: true }, has_dynamic_offset: false, min_binding_size: None },
+                    count: None,
+                },
+            ],
         }));
-
-        let static_instance_id_layout = Arc::new(device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
-            label: Some("Static Instance ID Storage Layout"),
-            entries: &[wgpu::BindGroupLayoutEntry {
-                binding: 0,
-                visibility: wgpu::ShaderStages::VERTEX,
-                ty: wgpu::BindingType::Buffer { ty: wgpu::BufferBindingType::Storage { read_only: true }, has_dynamic_offset: false, min_binding_size: None },
-                count: None,
-            }],
-        }));
+        let static_instance_id_layout = static_instance_layout.clone();
 
         let picking_uniform_layout = Arc::new(device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
             label: Some("Picking Uniform Layout"),
@@ -185,10 +182,15 @@ impl InstanceManager {
 
     pub fn sync_render_scene(&mut self, scene: &RenderScene) -> Result<()> {
         if scene.version == self.last_render_version { return Ok(()); }
+        // Disjoint clones: sync_* take &mut on sub-managers while caches are &self-owned, so clone maps up front.
+        let mesh_idx = self.mesh_handle_to_index.clone();
+        let mat_pool = self.material_pool.clone();
+        let skel_cache = self.skeleton_cache.clone();
+        let anim_cache = self.animation_cache.clone();
         let (mut animated_instances, mut static_instances): (Vec<&RenderInstance>, Vec<&RenderInstance>) =
             scene.instances.iter().filter(|i| i.visible).partition(|i| i.skinning.is_some());
-        self.animated.sync_render_scene(&animated_instances, &self.mesh_handle_to_index, &self.skeleton_cache, &self.animation_cache)?;
-        self.static_.sync_render_scene(&static_instances, &self.mesh_handle_to_index, &self.material_pool)?;
+        self.animated.sync_render_scene(&animated_instances, &mesh_idx, &skel_cache, &anim_cache)?;
+        self.static_.sync_render_scene(&static_instances, &mesh_idx, &mat_pool)?;
         self.last_render_version = scene.version;
         Ok(())
     }
@@ -249,10 +251,10 @@ impl InstanceManager {
     }
 
     pub fn for_each_static_draw_call<F>(&self, mut f: F)
-    where F: FnMut(usize, &[Mat4], &[u32], &BindGroup) {
+    where F: FnMut(usize, &[Mat4], &[u32]) {
         for ((_mesh_handle, _material_handle, _), group) in &self.static_.groups {
             let matrices: Vec<Mat4> = group.instances.iter().map(|inst| Mat4::from_cols_array_2d(&inst.model_matrix)).collect();
-            f(group.mesh_index, &matrices, &group.instance_ids, &group.material_bind_group);
+            f(group.mesh_index, &matrices, &group.instance_ids);
         }
     }
 

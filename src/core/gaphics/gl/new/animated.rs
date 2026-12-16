@@ -38,6 +38,10 @@ pub struct AnimatedInstanceManager {
     animation_evaluator: AnimationEvaluator,
     total_bone_matrices_count: usize,
     skin_mode: SkinMode,
+    /// E-lite: стабильные bone-слоты между sync-вызовами (ключ skeleton,clip,time-bits → (offset, матрицы)).
+    bone_cache: HashMap<(Handle, Handle, u32), (usize, Vec<[f32; 16]>)>,
+    bone_flat: Vec<[f32; 16]>,
+    bone_dirty: bool,
     device: Arc<Device>,
     queue: Arc<Queue>,
 }
@@ -76,6 +80,9 @@ impl AnimatedInstanceManager {
             animation_evaluator: AnimationEvaluator::new(),
             total_bone_matrices_count: 0,
             skin_mode: SkinMode::None,
+            bone_cache: HashMap::new(),
+            bone_flat: Vec::new(),
+            bone_dirty: false,
             device,
             queue,
         }
@@ -122,17 +129,24 @@ impl AnimatedInstanceManager {
     ) -> Result<()> {
         let _ = mesh_handle_to_index;
         let mut temp_groups: HashMap<(Handle, u64), (Vec<InstanceData>, Vec<[f32; 16]>, Option<MaterialOverride>, Vec<u32>)> = HashMap::new();
-        let mut all_bone_matrices = Vec::new();
+        let mut bone_dirty = false;
 
         for inst in instances {
             if !inst.visible { continue; }
             if inst.skinning.is_none() { continue; }
             let skinning = inst.skinning.as_ref().unwrap();
-            let (bone_matrices, bone_offset) = if let (Some(skel), Some(clip)) = (skeleton_cache.get(&skinning.skeleton), animation_cache.get(&skinning.clip)) {
+            let time_bits = skinning.time.to_bits();
+            let key = (skinning.skeleton, skinning.clip, time_bits);
+            let cached = self.bone_cache.get(&key).cloned();
+            let (bone_matrices, bone_offset) = if let Some((off, mats)) = cached {
+                (mats, off as u32)
+            } else if let (Some(skel), Some(clip)) = (skeleton_cache.get(&skinning.skeleton), animation_cache.get(&skinning.clip)) {
                 let matrices = self.animation_evaluator.compute_bone_matrices_from(skel.as_ref(), clip.as_ref(), skinning.time);
-                let offset = all_bone_matrices.len() as u32;
-                all_bone_matrices.extend(matrices.clone());
-                (matrices, offset)
+                let offset = self.bone_flat.len();
+                self.bone_cache.insert(key, (offset, matrices.clone()));
+                self.bone_flat.extend(matrices.clone());
+                bone_dirty = true;
+                (matrices, offset as u32)
             } else {
                 (Vec::new(), 0)
             };
@@ -230,7 +244,11 @@ impl AnimatedInstanceManager {
             }
         }
         self.groups = new_groups;
-        self.update_bone_buffer(&all_bone_matrices)?;
+        if bone_dirty {
+            let flat = self.bone_flat.clone();
+            self.update_bone_buffer(&flat)?;
+            self.total_bone_matrices_count = self.bone_flat.len();
+        }
         Ok(())
     }
 
@@ -284,7 +302,7 @@ impl AnimatedRenderer {
         });
         let pipeline_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: Some("Instanced Pipeline Layout"),
-            bind_group_layouts: &[uniform_layout, picking_uniform_layout, bone_layout, material_layout, instance_layout, instance_id_layout],
+            bind_group_layouts: &[uniform_layout, picking_uniform_layout, bone_layout, instance_layout],
             push_constant_ranges: &[],
         });
         let pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
@@ -293,7 +311,7 @@ impl AnimatedRenderer {
             vertex: wgpu::VertexState {
                 module: &shader,
                 entry_point: "vs_main",
-                buffers: &[super::common::vertex_buffer_layout(true)],
+                buffers: &[super::common::vertex_buffer_layout(false)],
             },
             fragment: Some(wgpu::FragmentState {
                 module: &shader,
@@ -326,7 +344,7 @@ impl AnimatedRenderer {
         });
         let picking_pipeline_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: Some("Picking Pipeline Layout Animated"),
-            bind_group_layouts: &[uniform_layout, picking_uniform_layout, bone_layout, material_layout, instance_layout, instance_id_layout],
+            bind_group_layouts: &[uniform_layout, picking_uniform_layout, bone_layout, instance_layout],
             push_constant_ranges: &[],
         });
         let picking_pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
@@ -335,7 +353,7 @@ impl AnimatedRenderer {
             vertex: wgpu::VertexState {
                 module: &picking_shader,
                 entry_point: "vs_main",
-                buffers: &[super::common::vertex_buffer_layout(true)],
+                buffers: &[super::common::vertex_buffer_layout(false)],
             },
             fragment: Some(wgpu::FragmentState {
                 module: &picking_shader,
@@ -381,13 +399,9 @@ impl AnimatedRenderer {
             render_pass.set_bind_group(1, picking_uniform_bg, &[]);
         }
         for group in animated_manager.groups().values() {
-            for (mesh_index, material_bg) in &group.submeshes {
+            for (mesh_index, _material_bg) in &group.submeshes {
                 let gpu_mesh = &mesh_pool[*mesh_index];
-                render_pass.set_bind_group(3, material_bg, &[]);
-                render_pass.set_bind_group(4, &group.instance_bind_group, &[]);
-                if is_picking {
-                    render_pass.set_bind_group(5, &group.instance_id_bind_group, &[]);
-                }
+                render_pass.set_bind_group(3, &group.instance_bind_group, &[]);
                 render_pass.set_vertex_buffer(0, gpu_mesh.vertex_buffer.slice(..));
                 render_pass.set_index_buffer(gpu_mesh.index_buffer.slice(..), wgpu::IndexFormat::Uint32);
                 render_pass.draw_indexed(0..gpu_mesh.num_indices, 0, 0..group.instances.len() as u32);

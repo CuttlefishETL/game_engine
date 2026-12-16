@@ -1,7 +1,7 @@
 use anyhow::Result;
 use wgpu::{
-    BindGroup, BindGroupDescriptor, BindGroupEntry, BindGroupLayout, BindGroupLayoutDescriptor,
-    Buffer, BufferDescriptor, BufferUsages, Device, Queue, RenderPass, SurfaceConfiguration,
+    BindGroup, BindGroupDescriptor, BindGroupEntry, BindGroupLayout, BindGroupLayoutDescriptor, Buffer,
+    BufferUsages, Device, Queue, RenderPass, RenderPipeline, SurfaceConfiguration,
     Texture, TextureDescriptor, TextureDimension, TextureUsages, TextureView,
 };
 use wgpu::util::DeviceExt;

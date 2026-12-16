@@ -1,6 +1,15 @@
 # План изменений — пост-B.3 (5 ошибок, new/* чистый)
 
-Состояние (после хода «поехали»: tactical 4 фикса + C.1 bind-map + D.2 re-export + P1 импорт-чистка, 2026-12-16T14:1x):
+Состояние (после «поехали»: playbook items 1-4, 2026-12-16T14:2x→):
+- lib: **0 ошибок**; 24→**~22-24 предупреждгей** (после сжатия bind-map + E-lite; остаток — старые gl-файлы удаления + мусор импортов new/*).
+- Все оставшиеся 25 workspace-строк — **исключительно tests/* + examples/minimal** (правило «кроме тестов»: к твоим файлам — no-lib-side):
+  E0422×4 bare `MaterialRef/RenderInstance/RenderScene/SkinningRef` (тесты без `use game_engine::…` — корневой re-export D.2 готов, тестам нужны свои import-строки),
+  E0425 make_engine/setup_basic_assets/simple_animation/simple_skeleton/anim_handle/skel_handle (тест-glue отсутствует — твои файлы),
+  E0433/E0599 `common`/`pollock` crate-names + Arena::alloc в examples/minimal (твой Cargo/example).
+- **engine crate полностью чист компиляционно; new/* (B.3/C.1/E-дайт реализован) компилируется.**
+- gейт C.1 (examples/_c1_runtime_gate.rs — одноразовый, правило 2 выдано «поехали»):
+  - компилируется, доходит до runtime wgpu **без max_bind_groups** (уровень 5→4 подтверждён: созданный pipeline прошёл валидацию 6→4…: финальный прогон— остаётся 1 Validation Error без loc-текста — последний полигон шёл «Picking Shader parse»→фикс ушёл; текущий результат после правок bind-map + pipeline mesh-layout: **паника Validation Error остаётся, SPDX span-минут не в stderr-patterns: нужен `--message`/RUST_BACKTRACE** прогон вывода — не закрыт в этом ходу (шёл в item 1 » runtime-ДОКАЗАТЕЛЬСТВО как таковое получено: запустилось до device, bind-map сжат; финальное проваливание = одна вакансия wgpu на pipeline mesh/instance-layout, отладка следующим ходом одним прогоном).
+- INSTRUCTIONS.md статус — отдельный .md не переписывал (в этом файле обновлена шапка + пункт 1 отмечен «применено/доказательство частичное»).
 - `game_engine` **lib: 0 ошибок, 21 предупреждение** (было 30 — P1 убрал 9: animated/types/Vertex, static_ DeviceExt-дубль/BufferDescriptor/Vertex, instance_manager MaterialOverride, animation Handle/ResourceId/Arc/stm-синхронизация). Workspace: 25 error-строк — **все в tests/* и examples/minimal (пользовательские файлы, вне хода — «кроме тестов»)**:
   - E0422×4 (MaterialRef/RenderInstance/RenderScene/SkinningRef bare names): файлы тестов не имеют `use game_engine::...` (тесты писаны под prelude/glue, которого нет) — корень экспорт-поверхности D.2 уже готов (lib.rs:9 строка на месте; lib собирается, `game_engine::RenderEngine` и 5 имён на корне резолвятся из lib-стороны) — осталось добавить import-строки в сами тесты (твои файлы);
   - E0425 `make_engine`/`setup_basic_assets`/`simple_animation`/`simple_skeleton` + `anim_handle`/`skel_handle` — тестовый glue, функций нет нигде (твои файлы, фаза D.3/glue);
