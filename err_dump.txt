@@ -1,0 +1,244 @@
+﻿cargo : error[E0432]: unresolved import `crate::core::gaphics::gl::instance_manager`
+строка:4 знак:1
++ cargo check --workspace --all-targets --quiet 2>&1 | Out-File -Encodi ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (error[E0432]: u...stance_manager`:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+  --> src\core\gaphics\gl\picking.rs:15:31
+   |
+15 | use crate::core::gaphics::gl::instance_manager::InstanceManager;
+   |                               ^^^^^^^^^^^^^^^^ could not find `instance_manager` in `gl`
+
+warning: unused import: `glam::Mat4`
+ --> src\core\gaphics\gl\bone_renderer.rs:2:5
+  |
+2 | use glam::Mat4;
+  |     ^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `wgpu::util::DeviceExt`
+ --> src\core\gaphics\gl\bone_renderer.rs:3:5
+  |
+3 | use wgpu::util::DeviceExt;
+  |     ^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `std::sync::Arc`
+ --> src\core\gaphics\gl\animation\animation.rs:1:5
+  |
+1 | use std::sync::Arc;
+  |     ^^^^^^^^^^^^^^
+
+warning: unused imports: `Handle` and `ResourceId`
+ --> src\core\gaphics\gl\animation\animation.rs:5:31
+  |
+5 | use crate::{common::commons::{Handle, ResourceId}, core::gaphics::common::gl_types::SkinMode, core::gaphics::common
+::types::{RawAnima...
+  |                               ^^^^^^  ^^^^^^^^^^
+
+warning: unused import: `glam::Mat4`
+ --> src\core\gaphics\gl\animation\bone_renderer.rs:2:5
+  |
+2 | use glam::Mat4;
+  |     ^^^^^^^^^^
+
+warning: unused import: `wgpu::util::DeviceExt`
+ --> src\core\gaphics\gl\animation\bone_renderer.rs:3:5
+  |
+3 | use wgpu::util::DeviceExt;
+  |     ^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `crate::core::gaphics::common::structures::MaterialOverride`
+  --> src\core\gaphics\gl\new\instance_manager.rs:14:5
+   |
+14 | use crate::core::gaphics::common::structures::MaterialOverride;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `glam::Mat4`
+ --> src\core\gaphics\gl\new\animated.rs:2:5
+  |
+2 | use glam::Mat4;
+  |     ^^^^^^^^^^
+
+warning: unused import: `crate::core::gaphics::common::Vertex`
+  --> src\core\gaphics\gl\new\animated.rs:14:5
+   |
+14 | use crate::core::gaphics::common::Vertex;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `BufferDescriptor`
+ --> src\core\gaphics\gl\new\static_.rs:7:5
+  |
+7 |     BufferDescriptor, BufferUsages, Device, Queue, RenderPass, RenderPipeline,
+  |     ^^^^^^^^^^^^^^^^
+
+warning: unused import: `crate::core::gaphics::common::Vertex`
+  --> src\core\gaphics\gl\new\static_.rs:16:5
+   |
+16 | use crate::core::gaphics::common::Vertex;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `BindGroupLayout` and `BufferDescriptor`
+ --> src\core\gaphics\gl\new\instanced_renderer.rs:3:53
+  |
+3 |     BindGroup, BindGroupDescriptor, BindGroupEntry, BindGroupLayout, BindGroupLayoutDescriptor,
+  |                                                     ^^^^^^^^^^^^^^^
+4 |     Buffer, BufferDescriptor, BufferUsages, Device, Queue, RenderPass, SurfaceConfiguration,
+  |             ^^^^^^^^^^^^^^^^
+
+warning: unused import: `Buffer`
+ --> src\core\gaphics\gl\new\picking.rs:2:5
+  |
+2 |     Buffer, BufferDescriptor, BufferUsages, CommandEncoderDescriptor, Device, Queue,
+  |     ^^^^^^
+
+error[E0277]: the `?` operator can only be used on `Result`s, not `Option`s, in an async function that returns `Result`
+   --> src\core\gaphics\render\tactical.rs:74:19
+    |
+ 64 |       pub async fn new(window: Arc<Window>) -> Result<Self> {
+    |  ___________________________________________________________-
+ 65 | |         let instance = Instance::new(wgpu::InstanceDescriptor::default());
+ 66 | |         let surface = instance.create_surface(window.clone())?;
+...   |
+ 74 | |             .await?;
+    | |                   ^ use `.ok_or(...)?` to provide an error compatible with `std::result::Result<TacticalRenderE
+ngine, anyhow::Error>`
+...   |
+115 | |         })
+116 | |     }
+    | |_____- this function returns a `Result`
+
+error[E0277]: the `?` operator can only be used on `Result`s, not `Option`s, in an async function that returns `Result`
+   --> src\core\gaphics\render\tactical.rs:128:19
+    |
+120 |       pub async fn new_headless(width: u32, height: u32) -> Result<Self> {
+    |  ________________________________________________________________________-
+121 | |         let instance = Instance::new(wgpu::InstanceDescriptor::default());
+122 | |         let adapter = instance
+123 | |             .request_adapter(&wgpu::RequestAdapterOptions {
+...   |
+128 | |             .await?;
+    | |                   ^ use `.ok_or(...)?` to provide an error compatible with `std::result::Result<TacticalRenderE
+ngine, anyhow::Error>`
+...   |
+170 | |         })
+171 | |     }
+    | |_____- this function returns a `Result`
+
+error[E0308]: mismatched types
+   --> src\core\gaphics\render\tactical.rs:207:72
+    |
+207 |         let renderer = InstancedRenderer::new(device.as_ref(), config, &instance_manager)?;
+    |                        ----------------------                          ^^^^^^^^^^^^^^^^^ expected `&InstanceManag
+er`, found `&Result<InstanceManager, Error>`
+    |                        |
+    |                        arguments to this function are incorrect
+    |
+    = note: expected reference `&InstanceManager`
+               found reference `&std::result::Result<InstanceManager, anyhow::Error>`
+note: associated function defined here
+   --> src\core\gaphics\gl\new\instanced_renderer.rs:47:12
+    |
+ 47 |     pub fn new(device: &Device, config: &SurfaceConfiguration, instance_manager: &InstanceManager) -> Result<Self
+> {
+    |            ^^^                                                 ----------------------------------
+
+error[E0308]: mismatched types
+   --> src\core\gaphics\render\tactical.rs:215:13
+    |
+215 |         Ok((instance_manager, renderer, picking, camera, light))
+    |             ^^^^^^^^^^^^^^^^ expected `InstanceManager`, found `Result<InstanceManager, Error>`
+    |
+    = note: expected struct `InstanceManager`
+                 found enum `std::result::Result<InstanceManager, anyhow::Error>`
+help: use the `?` operator to extract the `std::result::Result<InstanceManager, anyhow::Error>` value, propagating a `R
+esult::Err` value to the caller
+    |
+215 |         Ok((instance_manager?, renderer, picking, camera, light))
+    |                             +
+
+warning: unused import: `wgpu::util::DeviceExt`
+  --> src\core\gaphics\gl\new\static_.rs:10:5
+   |
+10 | use wgpu::util::DeviceExt as _;
+   |     ^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused variable: `device`
+   --> src\core\gaphics\gl\bone_renderer.rs:128:9
+    |
+128 |         device: &wgpu::Device,
+    |         ^^^^^^ help: if this is intentional, prefix it with an underscore: `_device`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `device`
+   --> src\core\gaphics\gl\animation\bone_renderer.rs:127:9
+    |
+127 |         device: &wgpu::Device,
+    |         ^^^^^^ help: if this is intentional, prefix it with an underscore: `_device`
+
+warning: unused variable: `picking_uniform_layout`
+   --> src\core\gaphics\gl\new\instance_manager.rs:113:13
+    |
+113 |         let picking_uniform_layout = Arc::new(device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+    |             ^^^^^^^^^^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_picking_uniform_
+layout`
+
+warning: variable does not need to be mutable
+   --> src\core\gaphics\gl\new\instance_manager.rs:189:14
+    |
+189 |         let (mut animated_instances, mut static_instances): (Vec<&RenderInstance>, Vec<&RenderInstance>) =
+    |              ----^^^^^^^^^^^^^^^^^^
+    |              |
+    |              help: remove this `mut`
+    |
+    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: variable does not need to be mutable
+   --> src\core\gaphics\gl\new\instance_manager.rs:189:38
+    |
+189 |         let (mut animated_instances, mut static_instances): (Vec<&RenderInstance>, Vec<&RenderInstance>) =
+    |                                      ----^^^^^^^^^^^^^^^^
+    |                                      |
+    |                                      help: remove this `mut`
+
+warning: unused variable: `picking_uniform_layout`
+   --> src\core\gaphics\gl\new\animated.rs:281:9
+    |
+281 |         picking_uniform_layout: &BindGroupLayout,
+    |         ^^^^^^^^^^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_picking_uniform_layo
+ut`
+
+warning: unused variable: `material_buffer`
+   --> src\core\gaphics\gl\new\static_.rs:113:22
+    |
+113 |                 let (material_buffer, material_bind_group) = if let Some(gpu) = material_pool.get(&material_handl
+e) {
+    |                      ^^^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_material_buffe
+r`
+
+warning: variable does not need to be mutable
+   --> src\core\gaphics\gl\raycast.rs:130:9
+    |
+130 |     let mut closest_hit: Option<Hit> = None;
+    |         ----^^^^^^^^^^^
+    |         |
+    |         help: remove this `mut`
+
+warning: unused variable: `ray`
+   --> src\core\gaphics\gl\raycast.rs:123:5
+    |
+123 |     ray: &Ray,
+    |     ^^^ help: if this is intentional, prefix it with an underscore: `_ray`
+
+warning: unused variable: `should_skip`
+   --> src\core\gaphics\gl\raycast.rs:125:5
+    |
+125 |     should_skip: F,
+    |     ^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_should_skip`
+
+Some errors have detailed explanations: E0277, E0308, E0432.
+For more information about an error, try `rustc --explain E0277`.
+error: could not compile `game_engine` (lib) due to 5 previous errors; 24 warnings emitted
+error: could not compile `game_engine` (lib test) due to 5 previous errors; 24 warnings emitted
