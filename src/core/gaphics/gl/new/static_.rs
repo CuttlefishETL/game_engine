@@ -7,9 +7,11 @@ use wgpu::{
     BufferUsages, Device, Queue, RenderPass, RenderPipeline, SurfaceConfiguration,
     TextureFormat,
 };
-use crate::core::common::commons::{Handle, MaterialOverride, Vertex};
-use crate::core::resource::{GpuMesh, ResourceProvider};
+use crate::common::commons::Handle;
+use crate::core::gaphics::common::structures::MaterialOverride;
+use crate::core::gaphics::common::types::GpuMesh;
 use crate::core::gaphics::gl::material_uniform::MaterialUniform;
+use crate::core::gaphics::render::scene::RenderScene as Scene;
 use super::common::InstanceData;
 
 pub struct StaticGroup {
@@ -58,7 +60,6 @@ impl StaticInstanceManager {
         &mut self,
         mesh_handle_to_index: &HashMap<Handle, usize>,
         scene: &Scene,
-        _resource_manager: &ResourceProvider,
     ) -> Result<()> {
         let current_version = scene.static_version();
         if current_version != self.last_static_version {

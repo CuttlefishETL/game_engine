@@ -6,8 +6,9 @@ use wgpu::{
 };
 use wgpu::util::DeviceExt;
 use crate::core::gaphics::gl::camera::Camera;
-use crate::core::gaphics::gl::new::instance_manager::InstanceManager;
 use crate::core::gaphics::gl::lighting::DirectionalLightUniform;
+use crate::core::gaphics::gl::new::{animated, static_};
+use crate::core::gaphics::gl::new::instance_manager::InstanceManager;
 
 #[repr(C)]
 #[derive(Copy, Clone, bytemuck::Pod, bytemuck::Zeroable)]
@@ -38,8 +39,8 @@ pub struct InstancedRenderer {
     depth_view: TextureView,
     picking_uniform_buffer: Buffer,
     picking_uniform_bind_group: BindGroup,
-    animated_renderer: crate::core::tactical::gl::new::animated::AnimatedRenderer,
-    static_renderer: crate::core::tactical::gl::new::static_::StaticRenderer,
+    animated_renderer: animated::AnimatedRenderer,
+    static_renderer: static_::StaticRenderer,
 }
 
 impl InstancedRenderer {
@@ -98,7 +99,7 @@ impl InstancedRenderer {
             }],
         });
 
-        let animated_renderer = crate::core::tactical::gl::new::animated::AnimatedRenderer::new(
+        let animated_renderer = animated::AnimatedRenderer::new(
             device, config,
             &uniform_layout,
             instance_manager.instance_layout(),
@@ -107,7 +108,7 @@ impl InstancedRenderer {
             instance_manager.instance_id_layout(),
             &picking_uniform_layout,
         );
-        let static_renderer = crate::core::tactical::gl::new::static_::StaticRenderer::new(
+        let static_renderer = static_::StaticRenderer::new(
             device, config,
             &uniform_layout,
             instance_manager.static_instance_layout(),

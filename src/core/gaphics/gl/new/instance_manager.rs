@@ -1,13 +1,26 @@
 // new/InstanceManager.rs
 use anyhow::Result;
+use glam::Mat4;
 use std::collections::HashMap;
 use std::sync::Arc;
-use wgpu::{BindGroupLayout, Device, Queue};
+use wgpu::{BindGroup, BindGroupLayout, Device, Queue};
 use wgpu::util::DeviceExt;
-use crate::core::common::commons::{Aabb, Handle};
-use crate::core::resource::{GpuMesh, RawMesh, ResourceProvider};
 
+use crate::common::commons::Handle;
+use crate::common::provider::ResourceProvider;
+use crate::core::gaphics::common::structures::Aabb;
+use crate::core::gaphics::common::types::{GpuMesh, RawMesh};
 use crate::core::gaphics::gl::new::{animated, common, static_};
+use crate::core::gaphics::render::scene::RenderScene;
+
+pub type Scene = RenderScene;
+
+/// Per-instance pick/draw descriptor (mirrors `gl::instance_manager::InstanceInfo`).
+pub struct InstanceInfo {
+    pub mesh_handle: Handle,
+    pub world_matrix: Mat4,
+    pub instance_id: u32,
+}
 
 pub use common::InstanceData;
 pub use animated::{AnimatedGroup, AnimatedInstanceManager, AnimatedRenderer};
@@ -139,9 +152,9 @@ impl InstanceManager {
         }
     }
 
-    pub fn update_from_scene(&mut self, scene: &Scene, resource_manager: &ResourceProvider, time: f32) -> Result<()> {
+    pub fn update_from_scene(&mut self, scene: &Scene, time: f32) -> Result<()> {
         self.animated.update_from_scene(&self.mesh_handle_to_index, scene, time)?;
-        self.static_.update_from_scene(&self.mesh_handle_to_index, scene, resource_manager)?;
+        self.static_.update_from_scene(&self.mesh_handle_to_index, scene)?;
         Ok(())
     }
 
@@ -184,5 +197,111 @@ impl InstanceManager {
 
     pub fn get_mesh(&self, index: usize) -> &GpuMesh {
         &self.mesh_pool[index]
+    }
+
+    // ---- Parity API with `gl::instance_manager::InstanceManager` ----
+
+    pub fn groups(&self) -> &HashMap<(Handle, u64), AnimatedGroup> {
+        &self.animated.groups
+    }
+
+    pub fn static_groups(&self) -> &HashMap<(Handle, Handle, u64), StaticGroup> {
+        &self.static_.groups
+    }
+
+    pub fn bone_bind_group(&self) -> &BindGroup {
+        self.animated.bone_bind_group()
+    }
+
+    pub fn for_each_animated_pick_data<F>(&self, mut f: F)
+    where
+        F: FnMut(Handle, &[Mat4], &[u32]),
+    {
+        for ((model_handle, _), group) in &self.animated.groups {
+            let matrices: Vec<Mat4> = group
+                .instances
+                .iter()
+                .map(|inst| Mat4::from_cols_array_2d(&inst.model_matrix))
+                .collect();
+            f(*model_handle, &matrices, &group.instance_ids);
+        }
+    }
+
+    pub fn for_each_static_pick_data<F>(&self, mut f: F)
+    where
+        F: FnMut(Handle, &[Mat4], &[u32]),
+    {
+        for ((mesh_handle, _, _), group) in &self.static_.groups {
+            let matrices: Vec<Mat4> = group
+                .instances
+                .iter()
+                .map(|inst| Mat4::from_cols_array_2d(&inst.model_matrix))
+                .collect();
+            f(*mesh_handle, &matrices, &group.instance_ids);
+        }
+    }
+
+    pub fn for_each_instance<F, T: ResourceProvider>(&self, resource_manager: &T, mut f: F)
+    where
+        F: FnMut(InstanceInfo),
+    {
+        for ((model_handle, _), group) in &self.animated.groups {
+            let Some(model_asset) = resource_manager.get_model_asset(*model_handle) else {
+                continue;
+            };
+            for (mesh_handle, _) in &model_asset.meshes {
+                for (instance_data, &id) in group.instances.iter().zip(&group.instance_ids) {
+                    let world_matrix = Mat4::from_cols_array_2d(&instance_data.model_matrix);
+                    f(InstanceInfo {
+                        mesh_handle: *mesh_handle,
+                        world_matrix,
+                        instance_id: id,
+                    });
+                }
+            }
+        }
+        for ((mesh_handle, _, _), group) in &self.static_.groups {
+            for (instance, &id) in group.instances.iter().zip(&group.instance_ids) {
+                let world_matrix = Mat4::from_cols_array_2d(&instance.model_matrix);
+                f(InstanceInfo {
+                    mesh_handle: *mesh_handle,
+                    world_matrix,
+                    instance_id: id,
+                });
+            }
+        }
+    }
+
+    pub fn for_each_animated_draw_call<F>(&self, mut f: F)
+    where
+        F: FnMut(&[Mat4], &[u32], &[(usize, &BindGroup)]),
+    {
+        for ((_model_handle, _), group) in &self.animated.groups {
+            let matrices: Vec<Mat4> = group
+                .instances
+                .iter()
+                .map(|inst| Mat4::from_cols_array_2d(&inst.model_matrix))
+                .collect();
+            let submeshes: Vec<(usize, &BindGroup)> = group
+                .submeshes
+                .iter()
+                .map(|(idx, bg)| (*idx, bg))
+                .collect();
+            f(&matrices, &group.instance_ids, &submeshes);
+        }
+    }
+
+    pub fn for_each_static_draw_call<F>(&self, mut f: F)
+    where
+        F: FnMut(usize, &[Mat4], &[u32], &BindGroup),
+    {
+        for ((_mesh_handle, _material_handle, _), group) in &self.static_.groups {
+            let matrices: Vec<Mat4> = group
+                .instances
+                .iter()
+                .map(|inst| Mat4::from_cols_array_2d(&inst.model_matrix))
+                .collect();
+            f(group.mesh_index, &matrices, &group.instance_ids, &group.material_bind_group);
+        }
     }
 }

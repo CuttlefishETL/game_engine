@@ -12,6 +12,7 @@ use wgpu::util::DeviceExt;
 use crate::common::provider::ResourceProvider;
 use crate::core::gaphics::common::structures::Vertex;
 use crate::core::gaphics::gl::camera::Camera;
+use crate::core::gaphics::gl::instance_manager::InstanceManager;
 
 // -----------------------------------------------------------------------------
 // Структура per-instance данных для picking (только матрица и ID)

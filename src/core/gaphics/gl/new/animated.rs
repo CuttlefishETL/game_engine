@@ -8,9 +8,13 @@ use wgpu::{
     BufferDescriptor, BufferUsages, Device, Queue, RenderPass, RenderPipeline,
     SurfaceConfiguration, TextureFormat,
 };
-use crate::core::common::commons::{Handle, MaterialOverride, Vertex};
-use crate::core::resource::GpuMesh;
+use crate::common::commons::Handle;
+use crate::common::provider::ResourceProvider;
+use crate::core::gaphics::common::structures::MaterialOverride;
+use crate::core::gaphics::common::types::GpuMesh;
+use crate::core::gaphics::common::Vertex;
 use crate::core::gaphics::gl::animation::AnimationEvaluator;
+use crate::core::gaphics::render::scene::RenderScene as Scene;
 use super::common::InstanceData;
 
 pub struct AnimatedGroup {
@@ -258,6 +262,7 @@ impl AnimatedInstanceManager {
     pub fn instance_layout(&self) -> &BindGroupLayout { &self.instance_layout }
     pub fn instance_id_layout(&self) -> &BindGroupLayout { &self.instance_id_layout }
     pub fn material_layout(&self) -> &BindGroupLayout { &self.material_layout }
+    pub fn bone_bind_group(&self) -> &BindGroup { &self.bone_bind_group }
 }
 
 pub struct AnimatedRenderer {
