@@ -2,24 +2,18 @@ use std::sync::Arc;
 use glam::{Mat4, Quat, Vec3};
 use gltf::animation::Property;
 
-use crate::{common::{commons::Handle, provider::ResourceProvider}, core::gaphics::common::gl_types::SkinMode};
-
+use crate::{common::commons::{Handle, ResourceId}, core::gaphics::common::gl_types::SkinMode, core::gaphics::common::types::{RawAnimation, RawSkeleton}};
 
 /// Сервис для вычисления матриц костей.
-/// Использует `dyn ResourceProvider` для доступа к скелетам и анимациям.
+/// Данные скелета/анимации приходят параметрами — без `ResourceProvider`.
 pub struct AnimationEvaluator {
-    resources: Arc<dyn ResourceProvider + Send + Sync>,
     skin_mode: SkinMode,
 }
 
 impl AnimationEvaluator {
-    /// Создаёт новый `AnimationEvaluator`.
-    ///
-    /// # Arguments
-    /// * `resources` - `Arc<dyn ResourceProvider>` (например, `Arc<ResourceProvider>`).
-    /// * `skin_mode` - начальный режим скиннинга.
-    pub fn new(resources: Arc<dyn ResourceProvider + Send + Sync>) -> Self {
-        Self { resources:resources, skin_mode:SkinMode::None, }
+    /// Создаёт новый `AnimationEvaluator` без привязки к ресурсам.
+    pub fn new() -> Self {
+        Self { skin_mode: SkinMode::None }
     }
 
     pub fn set_skin_mode(&mut self, mode: SkinMode) {
@@ -30,26 +24,18 @@ impl AnimationEvaluator {
         self.skin_mode
     }
 
-    pub fn compute_bone_matrices(
+    pub fn compute_bone_matrices_from(
         &self,
-        skeleton_handle: Handle,
-        animation_handle: Handle,
+        skeleton: &RawSkeleton,
+        animation: &RawAnimation,
         time: f32,
     ) -> Vec<[f32; 16]> {
-        let skeleton = self.resources
-            .get_raw_skeleton(skeleton_handle)
-            .expect("Skeleton not found");
-        let animation = self.resources
-            .get_raw_animation(animation_handle)
-            .expect("Animation not found");
-        
         let bone_count = skeleton.bone_count as usize;
         let mut local_matrices = vec![Mat4::IDENTITY; bone_count];
 
         let duration = animation.duration;
         let time = time % duration;
 
-        // --- Анимационная логика (копия из вашего кода) ---
         for channel in &animation.channels {
             let node_idx = channel.node_index;
             let Some(&bone_idx) = skeleton.node_to_index.get(&node_idx) else { continue };

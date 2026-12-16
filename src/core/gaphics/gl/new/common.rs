@@ -24,27 +24,32 @@ impl Default for InstanceData {
     }
 }
 
+impl InstanceData {
+    /// Build per-instance data from a transform, bone-buffer offset and tint/fog color.
+    pub fn new(model_matrix: [[f32; 4]; 4], bone_offset: u32, color: [f32; 4]) -> Self {
+        Self { model_matrix, bone_offset, _pad1: [0u32; 3], color }
+    }
+}
+
 pub fn vertex_buffer_layout(instance: bool) -> wgpu::VertexBufferLayout<'static> {
     let mut attributes: Vec<wgpu::VertexAttribute> = Vec::new();
     if instance {
-        // model_matrix: 4 × Float32x4 @ 0 / 16 / 32 / 48 (locations 3..6)
         attributes.push(wgpu::VertexAttribute { format: wgpu::VertexFormat::Float32x4, offset: 0, shader_location: 3 });
         attributes.push(wgpu::VertexAttribute { format: wgpu::VertexFormat::Float32x4, offset: 16, shader_location: 4 });
         attributes.push(wgpu::VertexAttribute { format: wgpu::VertexFormat::Float32x4, offset: 32, shader_location: 5 });
         attributes.push(wgpu::VertexAttribute { format: wgpu::VertexFormat::Float32x4, offset: 48, shader_location: 6 });
-        // bone_offset: Uint32 @ 64 (location 7); _pad1: Uint32x3 @ 68 (location 8)
         attributes.push(wgpu::VertexAttribute { format: wgpu::VertexFormat::Uint32, offset: 64, shader_location: 7 });
         attributes.push(wgpu::VertexAttribute { format: wgpu::VertexFormat::Uint32x3, offset: 68, shader_location: 8 });
-        // color: Float32x4 @ 80 (location 9)
         attributes.push(wgpu::VertexAttribute { format: wgpu::VertexFormat::Float32x4, offset: 80, shader_location: 9 });
     } else {
         attributes.push(wgpu::VertexAttribute { format: wgpu::VertexFormat::Float32x3, offset: 0, shader_location: 0 });
         attributes.push(wgpu::VertexAttribute { format: wgpu::VertexFormat::Float32x3, offset: 12, shader_location: 1 });
         attributes.push(wgpu::VertexAttribute { format: wgpu::VertexFormat::Float32x2, offset: 24, shader_location: 2 });
     }
+    let attributes: &'static [wgpu::VertexAttribute] = Box::leak(attributes.into_boxed_slice());
     wgpu::VertexBufferLayout {
         array_stride: if instance { 96 } else { 32 },
         step_mode: if instance { wgpu::VertexStepMode::Instance } else { wgpu::VertexStepMode::Vertex },
-        attributes: &attributes,
+        attributes,
     }
 }

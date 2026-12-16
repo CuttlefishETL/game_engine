@@ -9,12 +9,12 @@ use wgpu::{
     SurfaceConfiguration, TextureFormat,
 };
 use crate::common::commons::Handle;
-use crate::common::provider::ResourceProvider;
 use crate::core::gaphics::common::structures::MaterialOverride;
 use crate::core::gaphics::common::types::GpuMesh;
 use crate::core::gaphics::common::Vertex;
 use crate::core::gaphics::gl::animation::AnimationEvaluator;
-use crate::core::gaphics::render::scene::RenderScene as Scene;
+use crate::core::gaphics::common::gl_types::SkinMode;
+use crate::core::gaphics::render::scene::RenderInstance;
 use super::common::InstanceData;
 
 pub struct AnimatedGroup {
@@ -39,19 +39,19 @@ pub struct AnimatedInstanceManager {
     material_layout: Arc<BindGroupLayout>,    // изменено
     animation_evaluator: AnimationEvaluator,
     total_bone_matrices_count: usize,
-    device: &'static Device,
-    queue: &'static Queue,
+    skin_mode: SkinMode,
+    device: Arc<Device>,
+    queue: Arc<Queue>,
 }
 
 impl AnimatedInstanceManager {
     pub fn new(
-        device: &'static Device,
-        queue: &'static Queue,
+        device: Arc<Device>,
+        queue: Arc<Queue>,
         bone_layout: Arc<BindGroupLayout>,        // изменён тип
         instance_layout: Arc<BindGroupLayout>,    // изменён тип
         instance_id_layout: Arc<BindGroupLayout>, // изменён тип
         material_layout: Arc<BindGroupLayout>,    // изменён тип
-        resources: Arc<dyn ResourceProvider + Send + Sync>,
     ) -> Self {
         let dummy_buffer = device.create_buffer(&BufferDescriptor {
             label: Some("Dummy Bone Buffer"),
@@ -75,8 +75,9 @@ impl AnimatedInstanceManager {
             instance_layout,
             instance_id_layout,
             material_layout,
-            animation_evaluator: AnimationEvaluator::new(resources),
+            animation_evaluator: AnimationEvaluator::new(),
             total_bone_matrices_count: 0,
+            skin_mode: SkinMode::None,
             device,
             queue,
         }
@@ -114,38 +115,34 @@ impl AnimatedInstanceManager {
         Ok(())
     }
 
-    pub fn update_from_scene(
+    pub fn sync_render_scene(
         &mut self,
-        _mesh_handle_to_index: &HashMap<Handle, usize>,
-        scene: &Scene,
-        _time: f32,
+        instances: &[&RenderInstance],
+        mesh_handle_to_index: &HashMap<Handle, usize>,
+        skeleton_cache: &HashMap<Handle, Arc<crate::core::gaphics::common::types::RawSkeleton>>,
+        animation_cache: &HashMap<Handle, Arc<crate::core::gaphics::common::types::RawAnimation>>,
     ) -> Result<()> {
-        let mut temp_groups: HashMap<(Handle, u64), (Vec<InstanceData>, Vec<[f32;16]>, Option<MaterialOverride>, Vec<u32>)> = HashMap::new();
+        let _ = mesh_handle_to_index;
+        let mut temp_groups: HashMap<(Handle, u64), (Vec<InstanceData>, Vec<[f32; 16]>, Option<MaterialOverride>, Vec<u32>)> = HashMap::new();
         let mut all_bone_matrices = Vec::new();
 
-        for actor in scene.actors() {
-            if actor.parts.is_empty() { continue; }
-            let (bone_matrices, bone_offset) = if let (Some(skel), Some(clip)) = (actor.skeleton.as_ref(), actor.skeleton.as_ref().and_then(|s| s.animation_state.clip_handle)) {
-                let matrices = self.animation_evaluator.compute_bone_matrices(
-                    skel.skeleton_handle,
-                    clip,
-                    skel.animation_state.time
-                );
+        for inst in instances {
+            if !inst.visible { continue; }
+            if inst.skinning.is_none() { continue; }
+            let skinning = inst.skinning.as_ref().unwrap();
+            let (bone_matrices, bone_offset) = if let (Some(skel), Some(clip)) = (skeleton_cache.get(&skinning.skeleton), animation_cache.get(&skinning.clip)) {
+                let matrices = self.animation_evaluator.compute_bone_matrices_from(skel.as_ref(), clip.as_ref(), skinning.time);
                 let offset = all_bone_matrices.len() as u32;
                 all_bone_matrices.extend(matrices.clone());
                 (matrices, offset)
             } else {
                 (Vec::new(), 0)
             };
-            let opacity = 0.0;
-            if opacity >= 1.0 { continue; }
-            for part in &actor.parts {
-                let instance_data = InstanceData::new(part.world_transform, bone_offset, [opacity, 0.0, 0.0, 1.0]);
-                let key = (part.mesh_handle, Self::material_override_hash(&part.material_override));
-                let entry = temp_groups.entry(key).or_insert((Vec::new(), bone_matrices.clone(), part.material_override.clone(), Vec::new()));
-                entry.0.push(instance_data);
-                entry.3.push(actor.id as u32);
-            }
+            let instance_data = InstanceData::new(inst.transform.to_cols_array_2d(), bone_offset, inst.color);
+            let key = (inst.mesh_handle, Self::material_override_hash(&inst.material.override_));
+            let entry = temp_groups.entry(key).or_insert((Vec::new(), bone_matrices.clone(), inst.material.override_.clone(), Vec::new()));
+            entry.0.push(instance_data);
+            entry.3.push(inst.instance_id);
         }
 
         let mut old_groups = std::mem::take(&mut self.groups);
@@ -262,7 +259,9 @@ impl AnimatedInstanceManager {
     pub fn instance_layout(&self) -> &BindGroupLayout { &self.instance_layout }
     pub fn instance_id_layout(&self) -> &BindGroupLayout { &self.instance_id_layout }
     pub fn material_layout(&self) -> &BindGroupLayout { &self.material_layout }
-    pub fn bone_bind_group(&self) -> &BindGroup { &self.bone_bind_group }
+
+    pub fn set_skin_mode(&mut self, mode: SkinMode) { self.skin_mode = mode; }
+    pub fn skin_mode(&self) -> SkinMode { self.skin_mode }
 }
 
 pub struct AnimatedRenderer {

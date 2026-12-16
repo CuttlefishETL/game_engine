@@ -4,14 +4,19 @@ use std::sync::Arc;
 use wgpu::util::DeviceExt;
 use wgpu::{
     BindGroup, BindGroupDescriptor, BindGroupEntry, BindGroupLayout, Buffer,
-    BufferUsages, Device, Queue, RenderPass, RenderPipeline, SurfaceConfiguration,
-    TextureFormat,
+    BufferDescriptor, BufferUsages, Device, Queue, RenderPass, RenderPipeline,
+    SurfaceConfiguration, TextureFormat,
 };
+use wgpu::util::DeviceExt as _;
+use bytemuck;
+
 use crate::common::commons::Handle;
 use crate::core::gaphics::common::structures::MaterialOverride;
 use crate::core::gaphics::common::types::GpuMesh;
+use crate::core::gaphics::common::Vertex;
 use crate::core::gaphics::gl::material_uniform::MaterialUniform;
-use crate::core::gaphics::render::scene::RenderScene as Scene;
+use crate::core::gaphics::gl::new::instance_manager::MaterialGpu;
+use crate::core::gaphics::render::scene::RenderInstance;
 use super::common::InstanceData;
 
 pub struct StaticGroup {
@@ -20,68 +25,62 @@ pub struct StaticGroup {
     pub bind_group: BindGroup,
     pub instance_id_buffer: Buffer,
     pub instance_id_bind_group: BindGroup,
-    pub material_bind_group: BindGroup,
+    pub material_bind_group: Arc<BindGroup>,
     pub instance_ids: Vec<u32>,
     pub mesh_index: usize,
 }
 
 pub struct StaticInstanceManager {
     pub groups: HashMap<(Handle, Handle, u64), StaticGroup>,
-    static_instance_layout: Arc<BindGroupLayout>,      // изменено
-    static_instance_id_layout: Arc<BindGroupLayout>,   // изменено
-    material_layout: Arc<BindGroupLayout>,             // изменено
-    last_static_version: u64,
+    pub static_instance_layout: Arc<BindGroupLayout>,
+    pub static_instance_id_layout: Arc<BindGroupLayout>,
+    pub material_layout: Arc<BindGroupLayout>,
+    device: Arc<Device>,
+    queue: Arc<Queue>,
     initialized: bool,
-    device: &'static Device,
-    queue: &'static Queue,
+    last_static_version: u64,
 }
 
 impl StaticInstanceManager {
     pub fn new(
-        device: &'static Device,
-        queue: &'static Queue,
-        static_instance_layout: Arc<BindGroupLayout>,      // изменён тип
-        static_instance_id_layout: Arc<BindGroupLayout>,   // изменён тип
-        material_layout: Arc<BindGroupLayout>,             // изменён тип
+        device: Arc<Device>,
+        queue: Arc<Queue>,
+        static_instance_layout: Arc<BindGroupLayout>,
+        static_instance_id_layout: Arc<BindGroupLayout>,
+        material_layout: Arc<BindGroupLayout>,
     ) -> Self {
         Self {
             groups: HashMap::new(),
             static_instance_layout,
             static_instance_id_layout,
             material_layout,
-            last_static_version: 0,
-            initialized: false,
             device,
             queue,
+            initialized: false,
+            last_static_version: 0,
         }
     }
 
-    pub fn update_from_scene(
+    pub fn sync_render_scene(
         &mut self,
+        instances: &[&RenderInstance],
         mesh_handle_to_index: &HashMap<Handle, usize>,
-        scene: &Scene,
+        material_pool: &HashMap<Handle, MaterialGpu>,
     ) -> Result<()> {
-        let current_version = scene.static_version();
-        if current_version != self.last_static_version {
-            self.initialized = false;
+        let current_version = instances.iter().fold(0u64, |acc, i| acc.wrapping_add(i.instance_id as u64));
+        if current_version != self.last_static_version || !self.initialized {
+            self.initialized = true;
             self.last_static_version = current_version;
-        }
-        if !self.initialized {
             self.groups.clear();
             let mut temp_groups: HashMap<(Handle, Handle, u64), (Vec<InstanceData>, Vec<u32>, Option<MaterialOverride>)> = HashMap::new();
-            for obj in scene.static_objects() {
-                for part in &obj.parts {
-                    let override_hash = Self::material_override_hash(&part.material_override);
-                    let key = (part.mesh_handle, part.material_handle, override_hash);
-                    let entry = temp_groups.entry(key).or_insert((Vec::new(), Vec::new(), part.material_override.clone()));
-                    for (i, &transform) in part.transforms.iter().enumerate() {
-                        let instance_id = part.instance_ids[i];
-                        let fog_factor = 0.0;
-                        let instance_data = InstanceData::new(transform, 0, [fog_factor, fog_factor, fog_factor, 1.0]);
-                        entry.0.push(instance_data);
-                        entry.1.push(instance_id);
-                    }
-                }
+            for inst in instances {
+                if !inst.visible { continue; }
+                let override_hash = Self::material_override_hash(&inst.material.override_);
+                let key = (inst.mesh_handle, inst.material.handle, override_hash);
+                let entry = temp_groups.entry(key).or_insert((Vec::new(), Vec::new(), inst.material.override_.clone()));
+                let instance_data = InstanceData::new(inst.transform.to_cols_array_2d(), 0, inst.color);
+                entry.0.push(instance_data);
+                entry.1.push(inst.instance_id);
             }
             for ((mesh_handle, material_handle, _), (matrices, instance_ids, override_mat)) in temp_groups {
                 if matrices.is_empty() { continue; }
@@ -111,20 +110,22 @@ impl StaticInstanceManager {
                         resource: instance_id_buffer.as_entire_binding(),
                     }],
                 });
-                let material_uniform = MaterialUniform::default();
-                let material_buffer = self.device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-                    label: Some("Static Material Buffer"),
-                    contents: bytemuck::cast_slice(&[material_uniform]),
-                    usage: BufferUsages::UNIFORM,
-                });
-                let material_bind_group = self.device.create_bind_group(&BindGroupDescriptor {
-                    label: Some("Static Material Bind Group"),
-                    layout: &self.material_layout,
-                    entries: &[BindGroupEntry {
-                        binding: 0,
-                        resource: material_buffer.as_entire_binding(),
-                    }],
-                });
+                let (material_buffer, material_bind_group) = if let Some(gpu) = material_pool.get(&material_handle) {
+                    (gpu.buffer.clone(), gpu.bind_group.clone())
+                } else {
+                    let material_uniform = MaterialUniform::default();
+                    let buffer = self.device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+                        label: Some("Static Material Buffer"),
+                        contents: bytemuck::cast_slice(&[material_uniform]),
+                        usage: BufferUsages::UNIFORM,
+                    });
+                    let bind_group = self.device.create_bind_group(&BindGroupDescriptor {
+                        label: Some("Static Material Bind Group"),
+                        layout: &self.material_layout,
+                        entries: &[BindGroupEntry { binding: 0, resource: buffer.as_entire_binding() }],
+                    });
+                    (Arc::new(buffer), Arc::new(bind_group))
+                };
                 let mesh_index = *mesh_handle_to_index.get(&mesh_handle)
                     .ok_or_else(|| anyhow::anyhow!("Mesh handle not found"))?;
                 let group = StaticGroup {
@@ -139,7 +140,6 @@ impl StaticInstanceManager {
                 };
                 self.groups.insert((mesh_handle, material_handle, Self::material_override_hash(&override_mat)), group);
             }
-            self.initialized = true;
         }
         Ok(())
     }
@@ -229,7 +229,7 @@ impl StaticRenderer {
         });
         let picking_pipeline_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: Some("Picking Pipeline Layout Static"),
-            bind_group_layouts: &[uniform_layout, static_instance_layout, material_layout, static_instance_id_layout],
+            bind_group_layouts: &[uniform_layout, static_instance_layout, material_layout, static_instance_id_layout, picking_uniform_layout],
             push_constant_ranges: &[],
         });
         let picking_pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
@@ -284,7 +284,7 @@ impl StaticRenderer {
         }
         for group in static_manager.groups().values() {
             let gpu_mesh = &mesh_pool[group.mesh_index];
-            render_pass.set_bind_group(2, &group.material_bind_group, &[]);
+            render_pass.set_bind_group(2, &*group.material_bind_group, &[]);
             render_pass.set_bind_group(3, &group.bind_group, &[]);
             if is_picking {
                 render_pass.set_bind_group(4, &group.instance_id_bind_group, &[]);

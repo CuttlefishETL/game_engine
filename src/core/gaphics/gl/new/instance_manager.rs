@@ -1,19 +1,26 @@
-// new/InstanceManager.rs
+// new/InstanceManager.rs — push-model aggregator (B.3 target):
+// - 2-arg new (Arc<Device>, Arc<Queue>), no ResourceProvider anywhere in the push path.
+// - register_* for meshes/materials/skeletons/animations (one-time GPU/assoc caches).
+// - sync_render_scene(&RenderScene) — partition flat instances into animated/static sub-managers.
+
 use anyhow::Result;
 use glam::Mat4;
 use std::collections::HashMap;
 use std::sync::Arc;
-use wgpu::{BindGroup, BindGroupLayout, Device, Queue};
+use wgpu::{BindGroup, BindGroupLayout, Buffer, BufferUsages, Device, Queue};
 use wgpu::util::DeviceExt;
 
 use crate::common::commons::Handle;
-use crate::common::provider::ResourceProvider;
-use crate::core::gaphics::common::structures::Aabb;
-use crate::core::gaphics::common::types::{GpuMesh, RawMesh};
+use crate::core::gaphics::common::structures::MaterialOverride;
+use crate::core::gaphics::common::types::{GpuMesh, RawAnimation, RawMaterial, RawMesh, RawSkeleton};
+use crate::core::gaphics::common::gl_types::SkinMode;
+use crate::core::gaphics::gl::material_uniform::MaterialUniform;
 use crate::core::gaphics::gl::new::{animated, common, static_};
-use crate::core::gaphics::render::scene::RenderScene;
+use crate::core::gaphics::render::scene::{RenderInstance, RenderScene};
 
-pub type Scene = RenderScene;
+pub use common::InstanceData;
+pub use animated::{AnimatedGroup, AnimatedInstanceManager, AnimatedRenderer};
+pub use static_::{StaticGroup, StaticInstanceManager, StaticRenderer};
 
 /// Per-instance pick/draw descriptor (mirrors `gl::instance_manager::InstanceInfo`).
 pub struct InstanceInfo {
@@ -22,34 +29,33 @@ pub struct InstanceInfo {
     pub instance_id: u32,
 }
 
-pub use common::InstanceData;
-pub use animated::{AnimatedGroup, AnimatedInstanceManager, AnimatedRenderer};
-pub use static_::{StaticGroup, StaticInstanceManager, StaticRenderer};
+pub struct MaterialGpu {
+    pub buffer: Arc<Buffer>,
+    pub bind_group: Arc<BindGroup>,
+}
 
 pub struct InstanceManager {
-    pub device: &'static Device,
-    pub queue: &'static Queue,
+    pub device: Arc<Device>,
+    pub queue: Arc<Queue>,
     pub mesh_pool: Vec<GpuMesh>,
     mesh_handle_to_index: HashMap<Handle, usize>,
-    resources: Arc<dyn ResourceProvider + Send + Sync>,
+    material_pool: HashMap<Handle, MaterialGpu>,
+    skeleton_cache: HashMap<Handle, Arc<RawSkeleton>>,
+    animation_cache: HashMap<Handle, Arc<RawAnimation>>,
+    last_render_version: u64,
 
     pub animated: AnimatedInstanceManager,
     pub static_: StaticInstanceManager,
 }
 
 impl InstanceManager {
-    pub fn new(device: &'static Device, queue: &'static Queue, resources: Arc<dyn ResourceProvider + Send + Sync>) -> Self {
-        // Создаём layouts и сразу оборачиваем в Arc
+    pub fn new(device: Arc<Device>, queue: Arc<Queue>) -> Result<Self> {
         let bone_layout = Arc::new(device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
             label: Some("Bone Storage Layout"),
             entries: &[wgpu::BindGroupLayoutEntry {
                 binding: 0,
                 visibility: wgpu::ShaderStages::VERTEX | wgpu::ShaderStages::FRAGMENT,
-                ty: wgpu::BindingType::Buffer {
-                    ty: wgpu::BufferBindingType::Storage { read_only: true },
-                    has_dynamic_offset: false,
-                    min_binding_size: None,
-                },
+                ty: wgpu::BindingType::Buffer { ty: wgpu::BufferBindingType::Storage { read_only: true }, has_dynamic_offset: false, min_binding_size: None },
                 count: None,
             }],
         }));
@@ -59,11 +65,7 @@ impl InstanceManager {
             entries: &[wgpu::BindGroupLayoutEntry {
                 binding: 0,
                 visibility: wgpu::ShaderStages::VERTEX,
-                ty: wgpu::BindingType::Buffer {
-                    ty: wgpu::BufferBindingType::Storage { read_only: true },
-                    has_dynamic_offset: false,
-                    min_binding_size: None,
-                },
+                ty: wgpu::BindingType::Buffer { ty: wgpu::BufferBindingType::Storage { read_only: true }, has_dynamic_offset: false, min_binding_size: None },
                 count: None,
             }],
         }));
@@ -73,25 +75,17 @@ impl InstanceManager {
             entries: &[wgpu::BindGroupLayoutEntry {
                 binding: 0,
                 visibility: wgpu::ShaderStages::VERTEX,
-                ty: wgpu::BindingType::Buffer {
-                    ty: wgpu::BufferBindingType::Storage { read_only: true },
-                    has_dynamic_offset: false,
-                    min_binding_size: None,
-                },
+                ty: wgpu::BindingType::Buffer { ty: wgpu::BufferBindingType::Storage { read_only: true }, has_dynamic_offset: false, min_binding_size: None },
                 count: None,
             }],
         }));
 
         let material_layout = Arc::new(device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
-            label: Some("Material Layout"),
+            label: Some("Material Uniform Layout"),
             entries: &[wgpu::BindGroupLayoutEntry {
                 binding: 0,
-                visibility: wgpu::ShaderStages::FRAGMENT,
-                ty: wgpu::BindingType::Buffer {
-                    ty: wgpu::BufferBindingType::Uniform,
-                    has_dynamic_offset: false,
-                    min_binding_size: None,
-                },
+                visibility: wgpu::ShaderStages::VERTEX | wgpu::ShaderStages::FRAGMENT,
+                ty: wgpu::BindingType::Buffer { ty: wgpu::BufferBindingType::Uniform, has_dynamic_offset: false, min_binding_size: None },
                 count: None,
             }],
         }));
@@ -101,11 +95,7 @@ impl InstanceManager {
             entries: &[wgpu::BindGroupLayoutEntry {
                 binding: 0,
                 visibility: wgpu::ShaderStages::VERTEX,
-                ty: wgpu::BindingType::Buffer {
-                    ty: wgpu::BufferBindingType::Storage { read_only: true },
-                    has_dynamic_offset: false,
-                    min_binding_size: None,
-                },
+                ty: wgpu::BindingType::Buffer { ty: wgpu::BufferBindingType::Storage { read_only: true }, has_dynamic_offset: false, min_binding_size: None },
                 count: None,
             }],
         }));
@@ -115,193 +105,180 @@ impl InstanceManager {
             entries: &[wgpu::BindGroupLayoutEntry {
                 binding: 0,
                 visibility: wgpu::ShaderStages::VERTEX,
-                ty: wgpu::BindingType::Buffer {
-                    ty: wgpu::BufferBindingType::Storage { read_only: true },
-                    has_dynamic_offset: false,
-                    min_binding_size: None,
-                },
+                ty: wgpu::BindingType::Buffer { ty: wgpu::BufferBindingType::Storage { read_only: true }, has_dynamic_offset: false, min_binding_size: None },
                 count: None,
             }],
         }));
 
-        // Передаём в подменеджеры клоны Arc (увеличиваем счётчик ссылок)
-        let animated = AnimatedInstanceManager::new(
-            device, queue,
-            Arc::clone(&bone_layout),
-            Arc::clone(&instance_layout),
-            Arc::clone(&instance_id_layout),
-            Arc::clone(&material_layout),
-            resources.clone(),
+        let picking_uniform_layout = Arc::new(device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+            label: Some("Picking Uniform Layout"),
+            entries: &[wgpu::BindGroupLayoutEntry {
+                binding: 0,
+                visibility: wgpu::ShaderStages::VERTEX | wgpu::ShaderStages::FRAGMENT,
+                ty: wgpu::BindingType::Buffer { ty: wgpu::BufferBindingType::Uniform, has_dynamic_offset: false, min_binding_size: None },
+                count: None,
+            }],
+        }));
+
+        let animated = animated::AnimatedInstanceManager::new(
+            Arc::clone(&device), Arc::clone(&queue),
+            Arc::clone(&bone_layout), Arc::clone(&instance_layout), Arc::clone(&instance_id_layout), Arc::clone(&material_layout),
+        );
+        let static_ = static_::StaticInstanceManager::new(
+            Arc::clone(&device), Arc::clone(&queue),
+            Arc::clone(&static_instance_layout), Arc::clone(&static_instance_id_layout), Arc::clone(&material_layout),
         );
 
-        let static_ = StaticInstanceManager::new(
-            device, queue,
-            Arc::clone(&static_instance_layout),
-            Arc::clone(&static_instance_id_layout),
-            Arc::clone(&material_layout), // используем тот же material_layout – он в Arc, можно клонировать
-        );
-
-        Self {
+        Ok(Self {
             device,
             queue,
             mesh_pool: Vec::new(),
             mesh_handle_to_index: HashMap::new(),
-            resources,
+            material_pool: HashMap::new(),
+            skeleton_cache: HashMap::new(),
+            animation_cache: HashMap::new(),
+            last_render_version: 0,
             animated,
             static_,
-        }
+        })
     }
 
-    pub fn update_from_scene(&mut self, scene: &Scene, time: f32) -> Result<()> {
-        self.animated.update_from_scene(&self.mesh_handle_to_index, scene, time)?;
-        self.static_.update_from_scene(&self.mesh_handle_to_index, scene)?;
+    // ---- Push registration (B.3.1 / plan row 3.1) ----
+
+    pub fn register_mesh(&mut self, handle: Handle, raw: RawMesh) -> Result<usize> {
+        let gpu = self.create_gpu_mesh_from_raw(&raw)?;
+        let index = self.mesh_pool.len();
+        self.mesh_pool.push(gpu);
+        self.mesh_handle_to_index.insert(handle, index);
+        Ok(index)
+    }
+
+    pub fn register_material(&mut self, handle: Handle, raw: &RawMaterial) -> Result<()> {
+        let mut uniform = MaterialUniform::default();
+        uniform.base_color_factor = raw.base_color_factor;
+        uniform.metallic_factor = raw.metallic_factor;
+        uniform.roughness_factor = raw.roughness_factor;
+        uniform.emissive_factor = raw.emissive_factor;
+        uniform.double_sided = raw.double_sided as u32;
+        let buffer = self.device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+            label: Some("Material Buffer (registered)"),
+            contents: bytemuck::cast_slice(&[uniform]),
+            usage: BufferUsages::UNIFORM,
+        });
+        let bind_group = self.device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: Some("Material Bind Group (registered)"),
+            layout: &self.animated.material_layout(),
+            entries: &[wgpu::BindGroupEntry { binding: 0, resource: buffer.as_entire_binding() }],
+        });
+        self.material_pool.insert(handle, MaterialGpu { buffer: Arc::new(buffer), bind_group: Arc::new(bind_group) });
         Ok(())
     }
 
-    // Геттеры для layouts – возвращаем ссылки на BindGroupLayout внутри Arc
-    pub fn bone_layout(&self) -> &BindGroupLayout { &self.animated.bone_layout() }
-    pub fn instance_layout(&self) -> &BindGroupLayout { &self.animated.instance_layout() }
-    pub fn instance_id_layout(&self) -> &BindGroupLayout { &self.animated.instance_id_layout() }
-    pub fn material_layout(&self) -> &BindGroupLayout { &self.animated.material_layout() }
-    pub fn static_instance_layout(&self) -> &BindGroupLayout { &self.static_.static_instance_layout() }
-    pub fn static_instance_id_layout(&self) -> &BindGroupLayout { &self.static_.static_instance_id_layout() }
-
-    pub fn create_gpu_mesh_from_raw(&mut self, id: usize, raw: RawMesh, device: &Device) -> Result<GpuMesh> {
-        let vertex_buffer = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-            label: Some(&format!("mesh_{}_vb", id)),
-            contents: bytemuck::cast_slice(&raw.vertices),
-            usage: wgpu::BufferUsages::VERTEX,
-        });
-        let index_buffer = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-            label: Some(&format!("mesh_{}_ib", id)),
-            contents: bytemuck::cast_slice(&raw.indices),
-            usage: wgpu::BufferUsages::INDEX,
-        });
-        let gpu_mesh = GpuMesh {
-            vertex_buffer,
-            index_buffer,
-            num_indices: raw.indices.len() as u32,
-            cpu_vertices: raw.vertices.clone(),
-            cpu_indices: raw.indices.clone(),
-            local_aabb: Aabb::from_vertices(&raw.vertices),
-        };
-        Ok(gpu_mesh)
+    pub fn register_skeleton(&mut self, handle: Handle, skeleton: Arc<RawSkeleton>) {
+        self.skeleton_cache.insert(handle, skeleton);
     }
 
-    pub fn register_mesh(&mut self, handle: Handle, gpu_mesh: GpuMesh) -> usize {
-        let index = self.mesh_pool.len();
-        self.mesh_pool.push(gpu_mesh);
-        self.mesh_handle_to_index.insert(handle, index);
-        index
+    pub fn register_animation(&mut self, handle: Handle, animation: Arc<RawAnimation>) {
+        self.animation_cache.insert(handle, animation);
     }
 
-    pub fn get_mesh(&self, index: usize) -> &GpuMesh {
-        &self.mesh_pool[index]
+    // ---- Per-frame sync (B.3.3; replaces update_from_scene) ----
+
+    pub fn sync_render_scene(&mut self, scene: &RenderScene) -> Result<()> {
+        if scene.version == self.last_render_version { return Ok(()); }
+        let (mut animated_instances, mut static_instances): (Vec<&RenderInstance>, Vec<&RenderInstance>) =
+            scene.instances.iter().filter(|i| i.visible).partition(|i| i.skinning.is_some());
+        self.animated.sync_render_scene(&animated_instances, &self.mesh_handle_to_index, &self.skeleton_cache, &self.animation_cache)?;
+        self.static_.sync_render_scene(&static_instances, &self.mesh_handle_to_index, &self.material_pool)?;
+        self.last_render_version = scene.version;
+        Ok(())
     }
 
-    // ---- Parity API with `gl::instance_manager::InstanceManager` ----
+    pub fn set_skin_mode(&mut self, mode: SkinMode) { self.animated.set_skin_mode(mode); }
+    pub fn skin_mode(&self) -> SkinMode { self.animated.skin_mode() }
 
-    pub fn groups(&self) -> &HashMap<(Handle, u64), AnimatedGroup> {
-        &self.animated.groups
-    }
+    // ---- Parity API (delegating; `gl::instance_manager::InstanceManager` surface) ----
 
-    pub fn static_groups(&self) -> &HashMap<(Handle, Handle, u64), StaticGroup> {
-        &self.static_.groups
-    }
+    pub fn groups(&self) -> &HashMap<(Handle, u64), AnimatedGroup> { self.animated.groups() }
+    pub fn static_groups(&self) -> &HashMap<(Handle, Handle, u64), StaticGroup> { self.static_.groups() }
+    pub fn bone_bind_group(&self) -> &BindGroup { self.animated.bone_bind_group() }
 
-    pub fn bone_bind_group(&self) -> &BindGroup {
-        self.animated.bone_bind_group()
-    }
+    pub fn bone_layout(&self) -> &BindGroupLayout { self.animated.bone_layout() }
+    pub fn instance_layout(&self) -> &BindGroupLayout { self.animated.instance_layout() }
+    pub fn instance_id_layout(&self) -> &BindGroupLayout { self.animated.instance_id_layout() }
+    pub fn material_layout(&self) -> &BindGroupLayout { self.animated.material_layout() }
+    pub fn static_instance_layout(&self) -> &BindGroupLayout { self.static_.static_instance_layout() }
+    pub fn static_instance_id_layout(&self) -> &BindGroupLayout { self.static_.static_instance_id_layout() }
 
     pub fn for_each_animated_pick_data<F>(&self, mut f: F)
-    where
-        F: FnMut(Handle, &[Mat4], &[u32]),
-    {
-        for ((model_handle, _), group) in &self.animated.groups {
-            let matrices: Vec<Mat4> = group
-                .instances
-                .iter()
-                .map(|inst| Mat4::from_cols_array_2d(&inst.model_matrix))
-                .collect();
-            f(*model_handle, &matrices, &group.instance_ids);
-        }
-    }
-
-    pub fn for_each_static_pick_data<F>(&self, mut f: F)
-    where
-        F: FnMut(Handle, &[Mat4], &[u32]),
-    {
-        for ((mesh_handle, _, _), group) in &self.static_.groups {
-            let matrices: Vec<Mat4> = group
-                .instances
-                .iter()
-                .map(|inst| Mat4::from_cols_array_2d(&inst.model_matrix))
-                .collect();
+    where F: FnMut(Handle, &[Mat4], &[u32]) {
+        for ((mesh_handle, _), group) in &self.animated.groups {
+            let matrices: Vec<Mat4> = group.instances.iter().map(|inst| Mat4::from_cols_array_2d(&inst.model_matrix)).collect();
             f(*mesh_handle, &matrices, &group.instance_ids);
         }
     }
 
-    pub fn for_each_instance<F, T: ResourceProvider>(&self, resource_manager: &T, mut f: F)
-    where
-        F: FnMut(InstanceInfo),
-    {
-        for ((model_handle, _), group) in &self.animated.groups {
-            let Some(model_asset) = resource_manager.get_model_asset(*model_handle) else {
-                continue;
-            };
-            for (mesh_handle, _) in &model_asset.meshes {
-                for (instance_data, &id) in group.instances.iter().zip(&group.instance_ids) {
-                    let world_matrix = Mat4::from_cols_array_2d(&instance_data.model_matrix);
-                    f(InstanceInfo {
-                        mesh_handle: *mesh_handle,
-                        world_matrix,
-                        instance_id: id,
-                    });
-                }
+    pub fn for_each_static_pick_data<F>(&self, mut f: F)
+    where F: FnMut(Handle, &[Mat4], &[u32]) {
+        for ((mesh_handle, _, _), group) in &self.static_.groups {
+            let matrices: Vec<Mat4> = group.instances.iter().map(|inst| Mat4::from_cols_array_2d(&inst.model_matrix)).collect();
+            f(*mesh_handle, &matrices, &group.instance_ids);
+        }
+    }
+
+    pub fn for_each_instance<F>(&self, mut f: F)
+    where F: FnMut(InstanceInfo) {
+        for ((mesh_handle, _), group) in &self.animated.groups {
+            for (instance_data, &id) in group.instances.iter().zip(&group.instance_ids) {
+                f(InstanceInfo { mesh_handle: *mesh_handle, world_matrix: Mat4::from_cols_array_2d(&instance_data.model_matrix), instance_id: id });
             }
         }
         for ((mesh_handle, _, _), group) in &self.static_.groups {
-            for (instance, &id) in group.instances.iter().zip(&group.instance_ids) {
-                let world_matrix = Mat4::from_cols_array_2d(&instance.model_matrix);
-                f(InstanceInfo {
-                    mesh_handle: *mesh_handle,
-                    world_matrix,
-                    instance_id: id,
-                });
+            for (instance_data, &id) in group.instances.iter().zip(&group.instance_ids) {
+                f(InstanceInfo { mesh_handle: *mesh_handle, world_matrix: Mat4::from_cols_array_2d(&instance_data.model_matrix), instance_id: id });
             }
         }
     }
 
     pub fn for_each_animated_draw_call<F>(&self, mut f: F)
-    where
-        F: FnMut(&[Mat4], &[u32], &[(usize, &BindGroup)]),
-    {
-        for ((_model_handle, _), group) in &self.animated.groups {
-            let matrices: Vec<Mat4> = group
-                .instances
-                .iter()
-                .map(|inst| Mat4::from_cols_array_2d(&inst.model_matrix))
-                .collect();
-            let submeshes: Vec<(usize, &BindGroup)> = group
-                .submeshes
-                .iter()
-                .map(|(idx, bg)| (*idx, bg))
-                .collect();
+    where F: FnMut(&[Mat4], &[u32], &[(usize, &BindGroup)]) {
+        for ((_mesh_handle, _), group) in &self.animated.groups {
+            let matrices: Vec<Mat4> = group.instances.iter().map(|inst| Mat4::from_cols_array_2d(&inst.model_matrix)).collect();
+            let submeshes: Vec<(usize, &BindGroup)> = group.submeshes.iter().map(|(idx, bg)| (*idx, bg)).collect();
             f(&matrices, &group.instance_ids, &submeshes);
         }
     }
 
     pub fn for_each_static_draw_call<F>(&self, mut f: F)
-    where
-        F: FnMut(usize, &[Mat4], &[u32], &BindGroup),
-    {
+    where F: FnMut(usize, &[Mat4], &[u32], &BindGroup) {
         for ((_mesh_handle, _material_handle, _), group) in &self.static_.groups {
-            let matrices: Vec<Mat4> = group
-                .instances
-                .iter()
-                .map(|inst| Mat4::from_cols_array_2d(&inst.model_matrix))
-                .collect();
+            let matrices: Vec<Mat4> = group.instances.iter().map(|inst| Mat4::from_cols_array_2d(&inst.model_matrix)).collect();
             f(group.mesh_index, &matrices, &group.instance_ids, &group.material_bind_group);
         }
+    }
+
+    // ---- Legacy helper (kept: used by tests/examples; register_mesh is the push path) ----
+
+    pub fn get_mesh(&self, index: usize) -> &GpuMesh { &self.mesh_pool[index] }
+
+    pub fn create_gpu_mesh_from_raw(&self, raw: &RawMesh) -> Result<GpuMesh> {
+        let vertex_buffer = self.device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+            label: Some("Vertex Buffer"),
+            contents: bytemuck::cast_slice(&raw.vertices),
+            usage: BufferUsages::VERTEX,
+        });
+        let index_buffer = self.device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+            label: Some("Index Buffer"),
+            contents: bytemuck::cast_slice(&raw.indices),
+            usage: BufferUsages::INDEX,
+        });
+        Ok(GpuMesh {
+            vertex_buffer,
+            index_buffer,
+            num_indices: raw.indices.len() as u32,
+            cpu_vertices: raw.vertices.clone(),
+            cpu_indices: raw.indices.clone(),
+            local_aabb: crate::core::gaphics::common::structures::Aabb { min: glam::Vec3::ZERO, max: glam::Vec3::ZERO },
+        })
     }
 }

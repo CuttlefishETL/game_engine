@@ -1,0 +1,37 @@
+﻿
+> error[E0432]: unresolved import `crate::core::gaphics::gl::instance_manager`
+    --> src\core\gaphics\gl\picking.rs:15:31
+     |
+  15 | use crate::core::gaphics::gl::instance_manager::InstanceManager;
+> error[E0277]: the `?` operator can only be used on `Result`s, not `Option`s, in an async function that returns `Resul
+t`
+     --> src\core\gaphics\render\tactical.rs:74:19
+      |
+   64 |       pub async fn new(window: Arc<Window>) -> Result<Self> {
+> error[E0277]: the `?` operator can only be used on `Result`s, not `Option`s, in an async function that returns `Resul
+t`
+     --> src\core\gaphics\render\tactical.rs:128:19
+      |
+  120 |       pub async fn new_headless(width: u32, height: u32) -> Result<Self> {
+> error[E0308]: mismatched types
+     --> src\core\gaphics\gl\new\instance_manager.rs:281:79
+      |
+  281 |             local_aabb: crate::core::gaphics::common::structures::Aabb { min: [0.0, 0.0, 0.0], max: [0.0, 0.0, 
+0.0] },
+> error[E0308]: mismatched types
+     --> src\core\gaphics\gl\new\instance_manager.rs:281:101
+      |
+  281 |             local_aabb: crate::core::gaphics::common::structures::Aabb { min: [0.0, 0.0, 0.0], max: [0.0, 0.0, 
+0.0] },
+> error[E0308]: mismatched types
+     --> src\core\gaphics\render\tactical.rs:207:72
+      |
+  207 |         let renderer = InstancedRenderer::new(device.as_ref(), config, &instance_manager)?;
+> error[E0308]: mismatched types
+     --> src\core\gaphics\render\tactical.rs:215:13
+      |
+  215 |         Ok((instance_manager, renderer, picking, camera, light))
+> error: could not compile `game_engine` (lib) due to 7 previous errors; 24 warnings emitted
+> error: could not compile `game_engine` (lib test) due to 7 previous errors; 24 warnings emitted
+
+
