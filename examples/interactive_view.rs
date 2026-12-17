@@ -144,7 +144,7 @@ fn main() {
   
     let diag_counter = std::sync::Arc::new(std::sync::atomic::AtomicU64::new(0));
 
-    event_loop.run(move |event, elwt| {
+    let _ = event_loop.run(move |event, elwt| {
         elwt.set_control_flow(ControlFlow::Poll);
 
         match event {
