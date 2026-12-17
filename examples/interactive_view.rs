@@ -108,7 +108,7 @@ fn main() {
             }
             Event::WindowEvent { event: WindowEvent::KeyboardInput { event: ke, .. }, .. } => {
                 if ke.state == ElementState::Pressed {
-                    let step = 0.08;
+                    let step = 15.0;
                     match ke.physical_key {
                         PhysicalKey::Code(KeyCode::Escape) => elwt.exit(),
                         PhysicalKey::Code(KeyCode::ArrowLeft) => {}

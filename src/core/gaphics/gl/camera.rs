@@ -19,7 +19,7 @@ impl Camera {
             position: Vec3::new(0.0, 2.0, 15.0),
             yaw: -0.1,
             pitch: 0.2,
-            speed: 1.0,
+            speed: 10.0,
             sensitivity: 0.005,
             aspect,
             fov_y: 45.0_f32.to_radians(),
