@@ -56,6 +56,7 @@ fn material(name: &str, color: [f32; 4]) -> RawMaterial {
         roughness_factor: 0.5,
         emissive_factor: [0.0; 3],
         double_sided: true,
+        texture_handle: None,
     }
 }
 

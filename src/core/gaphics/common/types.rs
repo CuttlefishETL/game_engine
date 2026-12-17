@@ -36,6 +36,9 @@ pub struct RawMaterial {
     pub roughness_factor: f32,
     pub emissive_factor: [f32; 3],
     pub double_sided: bool,
+    /// Optional registered texture (Phase: textures on any mesh). None → white 1×1 bind-group
+    /// fallback: renders pixel-identical to the pre-texture flat path (inst.color × white texel).
+    pub texture_handle: Option<Handle>,
 }
 
 #[derive(Debug, Clone)]

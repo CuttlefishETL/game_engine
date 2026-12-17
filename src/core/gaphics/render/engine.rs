@@ -8,8 +8,12 @@ use crate::core::gaphics::gl::lighting::DirectionalLightUniform;
 use crate::core::gaphics::render::scene::RenderScene;
 
 pub trait RenderEngine {
-    // Per-frame
+    /// Per-frame
     fn sync_render_scene(&mut self, scene: &RenderScene) -> Result<()>;
+
+    /// Phase: textures on any mesh. Registers flat RGBA8 bytes under handle (register BEFORE
+    /// any material referencing it; None handle material → white 1x1 fallback in static bind).
+    fn register_texture(&mut self, handle: Handle, rgba: &[u8], width: u32, height: u32) -> Result<()>;
 
     /// Batch-split sync (Phase E-lite). Ground tiles and animated actors go through
     /// SEPARATE version gates: ground keeps a stable version (never re-hashed/re-uploaded

@@ -1,4 +1,4 @@
-﻿// examples/minimal.rs
+// examples/minimal.rs
 //
 //! Minimal headless example: render one quad, pick it, print the result.
 //!
@@ -146,6 +146,9 @@ fn white_material() -> RawMaterial {
         metallic_factor: 0.0,
         roughness_factor: 0.5,
         emissive_factor: [0.0, 0.0, 0.0],
-        double_sided: false,
+        double_sided: false, texture_handle: None,
     }
 }
+
+
+

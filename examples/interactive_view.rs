@@ -65,7 +65,7 @@ fn cube_raw() -> RawMesh {
 }
 
 fn material(name: &str, color: [f32; 4]) -> RawMaterial {
-    RawMaterial { name: name.into(), base_color_factor: color, metallic_factor: 0.0, roughness_factor: 0.5, emissive_factor: [0.0; 3], double_sided: true }
+    RawMaterial { name: name.into(), base_color_factor: color, metallic_factor: 0.0, roughness_factor: 0.5, emissive_factor: [0.0; 3], double_sided: true, texture_handle: None }
 }
 
 fn make_scene_1(mesh: Handle, red: Handle) -> RenderScene {
@@ -213,5 +213,6 @@ fn main() {
         }
     });
 }
+
 
 

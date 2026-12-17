@@ -92,3 +92,4 @@ fn pick_resync_resize_empty_no_panic() {
     engine.render_frame().unwrap();
     let _ = engine.pick(32, 32);
 }
+

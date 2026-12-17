@@ -1,0 +1,475 @@
+﻿cargo :    Compiling game_engine v0.1.0 (P:\rust\game\WGPU\game_engine)
+строка:4 знак:1
++ cargo test --workspace --no-run 2>&1 | Out-File -FilePath "P:\rust\ga ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (   Compiling ga...PU\game_engine):String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+warning: unused imports: `BindGroupDescriptor`, `BindGroupEntry`, `ImageCopyTexture`, `ImageDataLayout`, `Origin3d`, `R
+enderPass`, `RenderPipeline`, `SamplerDescriptor`, `SurfaceConfiguration`, `TextureDescriptor`, `TextureDimension`, `Te
+xtureFormat`, `TextureUsages`, `TextureViewDescriptor`, and `Texture`
+  --> src\core\gaphics\gl\new\instance_manager.rs:11:16
+   |
+11 |     BindGroup, BindGroupDescriptor, BindGroupEntry, BindGroupLayout, Buffer, BufferUsages, Device, Queue,
+   |                ^^^^^^^^^^^^^^^^^^^  ^^^^^^^^^^^^^^
+12 |     RenderPass, RenderPipeline, SurfaceConfiguration, TextureFormat, Texture, TextureDescriptor,
+   |     ^^^^^^^^^^  ^^^^^^^^^^^^^^  ^^^^^^^^^^^^^^^^^^^^  ^^^^^^^^^^^^^  ^^^^^^^  ^^^^^^^^^^^^^^^^^
+13 |     TextureDimension, TextureUsages, TextureView, TextureViewDescriptor, Sampler, SamplerDescriptor,
+   |     ^^^^^^^^^^^^^^^^  ^^^^^^^^^^^^^               ^^^^^^^^^^^^^^^^^^^^^           ^^^^^^^^^^^^^^^^^
+14 |     Origin3d, ImageCopyTexture, ImageDataLayout,
+   |     ^^^^^^^^  ^^^^^^^^^^^^^^^^  ^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused imports: `ImageCopyTexture`, `ImageDataLayout`, and `Texture`
+  --> src\core\gaphics\gl\new\static_.rs:9:70
+   |
+ 9 |     RenderPass, RenderPipeline, SurfaceConfiguration, TextureFormat, Texture, TextureUsages, TextureView,
+   |                                                                      ^^^^^^^
+10 |     Sampler, SamplerDescriptor, Origin3d, ImageCopyTexture, ImageDataLayout,
+   |                                           ^^^^^^^^^^^^^^^^  ^^^^^^^^^^^^^^^
+
+warning: unused import: `crate::core::gaphics::common::Vertex`
+  --> src\core\gaphics\gl\new\static_.rs:16:5
+   |
+16 | use crate::core::gaphics::common::Vertex;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `crate::core::gaphics::gl::material_uniform::MaterialUniform`
+  --> src\core\gaphics\gl\new\static_.rs:17:5
+   |
+17 | use crate::core::gaphics::gl::material_uniform::MaterialUniform;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `BindGroupLayout` and `RenderPipeline`
+ --> src\core\gaphics\gl\new\instanced_renderer.rs:3:53
+  |
+3 |     BindGroup, BindGroupDescriptor, BindGroupEntry, BindGroupLayout, BindGroupLayoutDescriptor, Buffer,
+  |                                                     ^^^^^^^^^^^^^^^
+4 |     BufferUsages, Device, Queue, RenderPass, RenderPipeline, SurfaceConfiguration,
+  |                                              ^^^^^^^^^^^^^^
+
+warning: unused import: `glam::Quat`
+   --> src\core\gaphics\gl\animation\animation.rs:113:9
+    |
+113 |     use glam::Quat;
+    |         ^^^^^^^^^^
+    |
+    = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `Buffer`
+ --> src\core\gaphics\gl\new\picking.rs:2:5
+  |
+2 |     Buffer, BufferDescriptor, BufferUsages, CommandEncoderDescriptor, Device, Queue,
+  |     ^^^^^^
+
+warning: unused imports: `BindGroupDescriptor`, `BindGroupEntry`, `ImageCopyTexture`, `ImageDataLayout`, `Origin3d`, `R
+enderPass`, `RenderPipeline`, `SamplerDescriptor`, `SurfaceConfiguration`, `TextureDescriptor`, `TextureDimension`, `Te
+xtureFormat`, `TextureUsages`, `TextureViewDescriptor`, and `Texture`
+  --> src\core\gaphics\gl\new\instance_manager.rs:11:16
+   |
+11 |     BindGroup, BindGroupDescriptor, BindGroupEntry, BindGroupLayout, Buffer, BufferUsages, Device, Queue,
+   |                ^^^^^^^^^^^^^^^^^^^  ^^^^^^^^^^^^^^
+12 |     RenderPass, RenderPipeline, SurfaceConfiguration, TextureFormat, Texture, TextureDescriptor,
+   |     ^^^^^^^^^^  ^^^^^^^^^^^^^^  ^^^^^^^^^^^^^^^^^^^^  ^^^^^^^^^^^^^  ^^^^^^^  ^^^^^^^^^^^^^^^^^
+13 |     TextureDimension, TextureUsages, TextureView, TextureViewDescriptor, Sampler, SamplerDescriptor,
+   |     ^^^^^^^^^^^^^^^^  ^^^^^^^^^^^^^               ^^^^^^^^^^^^^^^^^^^^^           ^^^^^^^^^^^^^^^^^
+14 |     Origin3d, ImageCopyTexture, ImageDataLayout,
+   |     ^^^^^^^^  ^^^^^^^^^^^^^^^^  ^^^^^^^^^^^^^^^
+
+warning: unused variable: `instance_id_layout`
+  --> src\core\gaphics\gl\new\instance_manager.rs:98:13
+   |
+98 |         let instance_id_layout = instance_layout.clone();
+   |             ^^^^^^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_instance_id_layout`
+   |
+   = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `static_instance_id_layout`
+   --> src\core\gaphics\gl\new\instance_manager.rs:138:13
+    |
+138 |         let static_instance_id_layout = static_instance_layout.clone();
+    |             ^^^^^^^^^^^^^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_static_instan
+ce_id_layout`
+
+warning: unused variable: `picking_uniform_layout`
+   --> src\core\gaphics\gl\new\instance_manager.rs:140:13
+    |
+140 |         let picking_uniform_layout = Arc::new(device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+    |             ^^^^^^^^^^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_picking_uniform_
+layout`
+
+warning: variable does not need to be mutable
+   --> src\core\gaphics\gl\new\instance_manager.rs:294:14
+    |
+294 |         let (mut animated_instances, mut static_instances): (Vec<&RenderInstance>, Vec<&RenderInstance>) =
+    |              ----^^^^^^^^^^^^^^^^^^
+    |              |
+    |              help: remove this `mut`
+    |
+    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: variable does not need to be mutable
+   --> src\core\gaphics\gl\new\instance_manager.rs:294:38
+    |
+294 |         let (mut animated_instances, mut static_instances): (Vec<&RenderInstance>, Vec<&RenderInstance>) =
+    |                                      ----^^^^^^^^^^^^^^^^
+    |                                      |
+    |                                      help: remove this `mut`
+
+warning: unused variable: `group`
+   --> src\core\gaphics\gl\new\animated.rs:221:21
+    |
+221 |                 let group = AnimatedGroup {
+    |                     ^^^^^ help: if this is intentional, prefix it with an underscore: `_group`
+
+warning: unused variable: `material_layout`
+   --> src\core\gaphics\gl\new\animated.rs:280:9
+    |
+280 |         material_layout: &BindGroupLayout,
+    |         ^^^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_material_layout`
+
+warning: unused variable: `override_mat`
+   --> src\core\gaphics\gl\new\static_.rs:123:63
+    |
+123 |         for (key, (matrices, instance_ids, instance_versions, override_mat, max_version)) in temp_groups {
+    |                                                               ^^^^^^^^^^^^ help: if this is intentional, prefix i
+t with an underscore: `_override_mat`
+
+warning: field `bone_dirty` is never read
+  --> src\core\gaphics\gl\new\animated.rs:41:5
+   |
+28 | pub struct AnimatedInstanceManager {
+   |            ----------------------- field in this struct
+...
+41 |     bone_dirty: bool,
+   |     ^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: field `material_layout` is never read
+  --> src\core\gaphics\gl\new\static_.rs:43:5
+   |
+40 | pub struct StaticInstanceManager {
+   |            --------------------- field in this struct
+...
+43 |     material_layout: Arc<BindGroupLayout>,
+   |     ^^^^^^^^^^^^^^^
+
+warning: field `traced_frame` is never read
+  --> src\core\gaphics\render\tactical.rs:61:5
+   |
+48 | pub struct TacticalRenderEngine {
+   |            -------------------- field in this struct
+...
+61 |     traced_frame: std::sync::atomic::AtomicBool,
+   |     ^^^^^^^^^^^^
+
+warning: unused `std::result::Result` that must be used
+   --> src\core\gaphics\render\tactical.rs:415:9
+    |
+415 |         self.instance_manager.register_material(handle, raw);
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: this `Result` may be an `Err` variant, which should be handled
+    = note: `#[warn(unused_must_use)]` (part of `#[warn(unused)]`) on by default
+help: use `let _ = ...` to ignore the resulting value
+    |
+415 |         let _ = self.instance_manager.register_material(handle, raw);
+    |         +++++++
+
+warning: `game_engine` (lib) generated 18 warnings (run `cargo fix --lib -p game_engine` to apply 14 suggestions)
+warning: unused import: `Handle`
+ --> tests\common\cube.rs:1:49
+  |
+1 | use game_engine::{RawMesh, Vertex, RawMaterial, Handle};
+  |                                                 ^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused imports: `RawMaterial`, `RawMesh`, and `Vertex`
+ --> tests\view_frag.rs:4:83
+  |
+4 | use game_engine::{RenderEngine, RenderInstance, RenderScene, MaterialRef, Handle, Vertex, RawMesh, RawMaterial};
+  |                                                                                   ^^^^^^  ^^^^^^^  ^^^^^^^^^^^
+
+warning: unused imports: `MaterialRef`, `RenderInstance`, and `SkinningRef`
+ --> tests\animated_sync.rs:4:32
+  |
+4 | use game_engine::{RenderScene, RenderInstance, MaterialRef, SkinningRef};
+  |                                ^^^^^^^^^^^^^^  ^^^^^^^^^^^  ^^^^^^^^^^^
+
+warning: unused import: `glam::Mat4`
+ --> tests\animated_sync.rs:5:5
+  |
+5 | use glam::Mat4;
+  |     ^^^^^^^^^^
+
+error[E0063]: missing field `texture_handle` in initializer of `RawMaterial`
+  --> tests\common\engine.rs:32:5
+   |
+32 |     game_engine::RawMaterial {
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^ missing `texture_handle`
+
+error[E0063]: missing field `texture_handle` in initializer of `RawMaterial`
+  --> tests\common\fixtures.rs:31:5
+   |
+31 |     RawMaterial {
+   |     ^^^^^^^^^^^ missing `texture_handle`
+
+warning: unused import: `RenderEngine`
+ --> tests\view_frag.rs:4:19
+  |
+4 | use game_engine::{RenderEngine, RenderInstance, RenderScene, MaterialRef, Handle, Vertex, RawMesh, RawMaterial};
+  |                   ^^^^^^^^^^^^
+
+For more information about this error, try `rustc --explain E0063`.
+error[E0063]: missing field `texture_handle` in initializer of `RawMaterial`
+   --> examples\minimal.rs:143:5
+    |
+143 |     RawMaterial {
+    |     ^^^^^^^^^^^ missing `texture_handle`
+
+warning: unused variable: `orient`
+   --> examples\interactive_view-4.rs:132:82
+    |
+132 | fn part_local(kind: usize, part_idx: usize, geo: PartGeo, time: f32, phase: f32, orient: [f32; 3]) -> Mat4 {
+    |                                                                                  ^^^^^^ help: if this is intentio
+nal, prefix it with an underscore: `_orient`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `time`
+   --> examples\interactive_view-4.rs:141:50
+    |
+141 | fn actor_transform(node_x: usize, node_z: usize, time: f32, phase: f32, kind: usize, orient: [f32; 3]) -> Mat4 {
+    |                                                  ^^^^ help: if this is intentional, prefix it with an underscore:
+ `_time`
+
+warning: unused variable: `phase`
+   --> examples\interactive_view-4.rs:141:61
+    |
+141 | fn actor_transform(node_x: usize, node_z: usize, time: f32, phase: f32, kind: usize, orient: [f32; 3]) -> Mat4 {
+    |                                                             ^^^^^ help: if this is intentional, prefix it with an
+ underscore: `_phase`
+
+warning: unused variable: `kind`
+   --> examples\interactive_view-4.rs:141:73
+    |
+141 | fn actor_transform(node_x: usize, node_z: usize, time: f32, phase: f32, kind: usize, orient: [f32; 3]) -> Mat4 {
+    |                                                                         ^^^^ help: if this is intentional, prefix
+ it with an underscore: `_kind`
+
+warning: variable does not need to be mutable
+   --> examples\interactive_view-4.rs:200:9
+    |
+200 |     let mut tile_tex: [Handle; TILE_KINDS] = [arena.insert(()), arena.insert(()), arena.insert(()), arena.insert(
+()), arena.insert(...
+    |         ----^^^^^^^^
+    |         |
+    |         help: remove this `mut`
+    |
+    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: variable does not need to be mutable
+   --> examples\interactive_view-4.rs:201:9
+    |
+201 |     let mut actor_tex: [Handle; KIND_COUNT] = [arena.insert(()), arena.insert(()), arena.insert(()), arena.insert
+(()), arena.insert...
+    |         ----^^^^^^^^^
+    |         |
+    |         help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> examples\interactive_view-4.rs:220:66
+    |
+220 |     let mut cam_az: f32 = 0.0; let mut cam_el: f32 = 0.7854; let mut cam_r: f32 = 990.0;
+    |                                                                  ----^^^^^
+    |                                                                  |
+    |                                                                  help: remove this `mut`
+
+warning: value captured by `actors_scene` is never read
+   --> examples\interactive_view-4.rs:278:21
+    |
+278 |                     actors_scene = make_actors_scene(&kind_parts, &actor_materials, &orient, selected, now, ver, 
+&mut actors_buf);
+    |                     ^^^^^^^^^^^^
+    |
+    = help: did you mean to capture by reference instead?
+    = note: `#[warn(unused_assignments)]` (part of `#[warn(unused)]`) on by default
+
+warning: value assigned to `last_sync_time` is never read
+   --> examples\interactive_view-4.rs:224:53
+    |
+224 |     let mut dirty = false; let mut last_sync_time = 0.0f32; let sync_period = 1.0 / SYNC_HZ;
+    |                                                     ^^^^^^
+    |
+    = help: maybe it is overwritten before being read?
+
+warning: field `color` is never read
+  --> examples\interactive_view-4.rs:37:92
+   |
+37 | struct PartGeo { pivot: Vec3, offset: Vec3, hx: f32, hy: f32, hz: f32, name: &'static str, color: [f32; 4] }
+   |        ------- field in this struct                                                        ^^^^^
+   |
+   = note: `PartGeo` has a derived impl for the trait `Clone`, but this is intentionally ignored during dead code analy
+sis
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `white_meta_tile` is never used
+   --> examples\interactive_view-4.rs:127:4
+    |
+127 | fn white_meta_tile(kind: usize) -> RawMaterial { RawMaterial { name: format!("tile-mat-{kind}"), base_color_facto
+r: [1.0, 1.0, 1.0,...
+    |    ^^^^^^^^^^^^^^^
+
+warning: unused variable: `parts_len`
+   --> examples\interactive_view-3.rs:121:45
+    |
+121 | fn anim_param(kind: usize, part_idx: usize, parts_len: usize) -> AnimParam {
+    |                                             ^^^^^^^^^ help: if this is intentional, prefix it with an underscore:
+ `_parts_len`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `orient`
+   --> examples\interactive_view-3.rs:251:82
+    |
+251 | fn part_local(kind: usize, part_idx: usize, geo: PartGeo, time: f32, phase: f32, orient: [f32; 3]) -> Mat4 {
+    |                                                                                  ^^^^^^ help: if this is intentio
+nal, prefix it with an underscore: `_orient`
+
+warning: unused variable: `time`
+   --> examples\interactive_view-3.rs:277:50
+    |
+277 | fn actor_transform(node_x: usize, node_z: usize, time: f32, phase: f32, kind: usize, orient: [f32; 3]) -> Mat4 {
+    |                                                  ^^^^ help: if this is intentional, prefix it with an underscore:
+ `_time`
+
+warning: unused variable: `phase`
+   --> examples\interactive_view-3.rs:277:61
+    |
+277 | fn actor_transform(node_x: usize, node_z: usize, time: f32, phase: f32, kind: usize, orient: [f32; 3]) -> Mat4 {
+    |                                                             ^^^^^ help: if this is intentional, prefix it with an
+ underscore: `_phase`
+
+warning: unused variable: `kind`
+   --> examples\interactive_view-3.rs:277:73
+    |
+277 | fn actor_transform(node_x: usize, node_z: usize, time: f32, phase: f32, kind: usize, orient: [f32; 3]) -> Mat4 {
+    |                                                                         ^^^^ help: if this is intentional, prefix
+ it with an underscore: `_kind`
+
+warning: variable does not need to be mutable
+   --> examples\interactive_view-3.rs:402:9
+    |
+402 |     let mut cam_r: f32 = 990.0;
+    |         ----^^^^^
+    |         |
+    |         help: remove this `mut`
+    |
+    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: value captured by `actors_scene` is never read
+   --> examples\interactive_view-3.rs:496:21
+    |
+496 |                     actors_scene = make_actors_scene(&kind_parts, mat, &orient, selected, now, ver, &mut actors_b
+uf);
+    |                     ^^^^^^^^^^^^
+    |
+    = help: did you mean to capture by reference instead?
+    = note: `#[warn(unused_assignments)]` (part of `#[warn(unused)]`) on by default
+
+warning: value assigned to `last_sync_time` is never read
+   --> examples\interactive_view-3.rs:412:30
+    |
+412 |     let mut last_sync_time = 0.0f32;
+    |                              ^^^^^^
+    |
+    = help: maybe it is overwritten before being read?
+
+warning: unused import: `RenderEngine`
+ --> tests\render_picker_stencil.rs:4:19
+  |
+4 | use game_engine::{RenderEngine, RenderInstance, RenderScene, MaterialRef, SkinningRef, Handle};
+  |                   ^^^^^^^^^^^^
+
+warning: `game_engine` (test "view_frag") generated 3 warnings
+error: could not compile `game_engine` (test "view_frag") due to 2 previous errors; 3 warnings emitted
+warning: build failed, waiting for other jobs to finish...
+warning: variable does not need to be mutable
+   --> examples\interactive_view-2.rs:264:9
+    |
+264 |     let mut cam_r: f32 = 990.0;     // distance (forward/back already W/S via process_keyboard)
+    |         ----^^^^^
+    |         |
+    |         help: remove this `mut`
+    |
+    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: value captured by `actors_scene` is never read
+   --> examples\interactive_view-2.rs:368:21
+    |
+368 |                     actors_scene = make_actors_scene(&actor_meshes, mat, yaw, pitch, now, ver, &mut actors_buf);
+    |                     ^^^^^^^^^^^^
+    |
+    = help: did you mean to capture by reference instead?
+    = note: `#[warn(unused_assignments)]` (part of `#[warn(unused)]`) on by default
+
+warning: value assigned to `last_sync_time` is never read
+   --> examples\interactive_view-2.rs:269:30
+    |
+269 |     let mut last_sync_time = 0.0f32; // throttled actors-sync clock (see SYNC_HZ)
+    |                              ^^^^^^
+    |
+    = help: maybe it is overwritten before being read?
+
+warning: `game_engine` (test "animated_sync") generated 3 warnings (1 duplicate)
+error: could not compile `game_engine` (test "animated_sync") due to 2 previous errors; 3 warnings emitted
+error: could not compile `game_engine` (example "minimal") due to 1 previous error
+warning: `game_engine` (test "static_sync") generated 1 warning (1 duplicate)
+error: could not compile `game_engine` (test "static_sync") due to 2 previous errors; 1 warning emitted
+warning: `game_engine` (test "render_picker_stencil") generated 2 warnings (1 duplicate)
+error: could not compile `game_engine` (test "render_picker_stencil") due to 2 previous errors; 2 warnings emitted
+warning: unused import: `RenderEngine`
+ --> tests\screen_analysis.rs:4:19
+  |
+4 | use game_engine::{RenderEngine, RenderInstance, RenderScene, MaterialRef, SkinningRef, Handle, RawMaterial};
+  |                   ^^^^^^^^^^^^
+
+warning: variable `covered` is assigned to, but never used
+  --> tests\screen_analysis.rs:34:9
+   |
+34 |     let mut covered = 0usize;
+   |         ^^^^^^^^^^^
+   |
+   = note: consider using `_covered` instead
+   = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: value assigned to `covered` is never read
+  --> tests\screen_analysis.rs:41:61
+   |
+41 |                 Some(42) => { line.push('q'); hits_42 += 1; covered += 1; }
+   |                                                             ^^^^^^^^^^^^
+   |
+   = help: maybe it is overwritten before being read?
+   = note: `#[warn(unused_assignments)]` (part of `#[warn(unused)]`) on by default
+
+warning: value assigned to `covered` is never read
+  --> tests\screen_analysis.rs:42:46
+   |
+42 |                 Some(_) => { line.push('X'); covered += 1; }
+   |                                              ^^^^^^^^^^^^
+   |
+   = help: maybe it is overwritten before being read?
+
+warning: `game_engine` (test "screen_analysis") generated 5 warnings (1 duplicate)
+error: could not compile `game_engine` (test "screen_analysis") due to 2 previous errors; 5 warnings emitted
+warning: `game_engine` (lib test) generated 19 warnings (17 duplicates) (run `cargo fix --lib -p game_engine --tests` t
+o apply 2 suggestions)
+warning: `game_engine` (example "interactive_view-3") generated 8 warnings (run `cargo fix --example "interactive_view-
+3" -p game_engine` to apply 6 suggestions)
+warning: `game_engine` (example "interactive_view-2") generated 3 warnings (run `cargo fix --example "interactive_view-
+2" -p game_engine` to apply 1 suggestion)
+warning: `game_engine` (example "interactive_view-4") generated 11 warnings (run `cargo fix --example "interactive_view
+-4" -p game_engine` to apply 7 suggestions)

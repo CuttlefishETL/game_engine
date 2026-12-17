@@ -1,20 +1,20 @@
-//! Interactive windowed example (variant 3): 1 000×1 000 flat ground tiles + MIXED actor kinds
+﻿//! Interactive windowed example (variant 3): 1 000Г—1 000 flat ground tiles + MIXED actor kinds
 //! on the split-sync engine (Phase E-lite ground/actors version gates).
 //!
 //! Run with:
 //!     cargo run --release --example interactive_view-3
 //!
-//! Ground = 1 000 000 flat XZ quads (10 tile kinds, per-instance colour), version 1 forever —
+//! Ground = 1 000 000 flat XZ quads (10 tile kinds, per-instance colour), version 1 forever вЂ”
 //! synced ONCE at startup (96 MB upload + 1M hash happen exactly once, then early-returns).
-//! Actors = 100×100 field where each node is ONE of five DIFFERENT RIGS: human, snake-person,
-//! roach, zerg, chuzhoy — kind = (x+z)%5. Each kind has its own part layout (rig table) and its
+//! Actors = 100Г—100 field where each node is ONE of five DIFFERENT RIGS: human, snake-person,
+//! roach, zerg, chuzhoy вЂ” kind = (x+z)%5. Each kind has its own part layout (rig table) and its
 //! own animation semantics (anim table): snake = progressive sine wave along the spine segments
 //! (slither), roach = fast small leg scuttle, zerg = slow sway + claw pitch, chuzhoy = slow
-//! glide sway, human = the variant-2 pivot walk. Not one human with hash-tweaked phases — five
+//! glide sway, human = the variant-2 pivot walk. Not one human with hash-tweaked phases вЂ” five
 //! rigs with different motion mechanics. Keyboard rotation is per-kind: 1-5 select a kind
 //! (selected kind tints brighter), arrows/R-F turn the SELECTED kind around ITS axes (snake's
 //! "turn" redirects the spine wave; T resets). Click decodes tile vs (kind, node, part).
-//! Camera: W/S forward/back · A/D strafe · Q/Z up/down · J/L orbit · U/O tilt (orbit is
+//! Camera: W/S forward/back В· A/D strafe В· Q/Z up/down В· J/L orbit В· U/O tilt (orbit is
 //! example-side on the public Camera API; camera.rs untouched). Escape closes.
 
 use std::sync::Arc;
@@ -31,9 +31,9 @@ use winit::{
     window::WindowBuilder,
 };
 
-const GROUND_N: usize = 1000;   // tiles per side → 1 000 000 flat quads
+const GROUND_N: usize = 1000;   // tiles per side в†’ 1 000 000 flat quads
 const TILE_KINDS: usize = 10;   // distinct tile meshes (sizes 0.92..1.10), per-instance colour
-const ACTORS_N: usize = 100;    // actors per side → 10 000 actors
+const ACTORS_N: usize = 100;    // actors per side в†’ 10 000 actors
 const SPACING: f32 = 10.0;      // actor spacing (= tile size), actors sit on tile centres
 const K_MAX: usize = 12;        // fixed part-id width so per-kind part counts decode unambiguously
 const ACTOR_ID_BASE: u32 = 10_000_000; // actor ids start here (ground owns 1..=1_000_000)
@@ -63,7 +63,7 @@ struct AnimParam {
 
 fn rig_parts(kind: usize) -> Vec<PartGeo> {
     match kind {
-        // Human — torso/head/arms/legs, pivot walk (variant-2 semantics kept verbatim).
+        // Human вЂ” torso/head/arms/legs, pivot walk (variant-2 semantics kept verbatim).
         0 => vec![
             PartGeo { pivot: Vec3::new( 0.00, 0.00, 0.0), offset: Vec3::new( 0.0,  0.00, 0.0), hx: 0.46, hy: 0.62, hz: 0.30, name: "torso" },
             PartGeo { pivot: Vec3::new( 0.00, 0.72, 0.0), offset: Vec3::new( 0.0,  0.28, 0.0), hx: 0.26, hy: 0.26, hz: 0.26, name: "head" },
@@ -190,7 +190,7 @@ fn box_mesh(hx: f32, hy: f32, hz: f32) -> RawMesh {
 }
 
 fn white_material() -> RawMaterial {
-    RawMaterial { name: "white".into(), base_color_factor: [1.0, 1.0, 1.0, 1.0], metallic_factor: 0.0, roughness_factor: 0.5, emissive_factor: [0.0; 3], double_sided: true }
+    RawMaterial { name: "white".into(), base_color_factor: [1.0, 1.0, 1.0, 1.0], metallic_factor: 0.0, roughness_factor: 0.5, emissive_factor: [0.0; 3], double_sided: true, texture_handle: None }
 }
 
 fn tile_color(kind: usize) -> [f32; 4] {
@@ -202,7 +202,7 @@ fn tile_color(kind: usize) -> [f32; 4] {
     }
 }
 
-/// Per-part colours PER RIG (the "медик халат / брюки / лицо / кисти / ботинки" split).
+/// Per-part colours PER RIG (the "РјРµРґРёРє С…Р°Р»Р°С‚ / Р±СЂСЋРєРё / Р»РёС†Рѕ / РєРёСЃС‚Рё / Р±РѕС‚РёРЅРєРё" split).
 /// role only affects human torso (kind 0 part 0): 0 = medic white coat, 1 = electrician blue jacket.
 fn part_color(kind: usize, part_idx: usize, role: usize) -> [f32; 4] {
     match kind {
@@ -291,8 +291,8 @@ fn make_ground_scene(
         for tx in 0..GROUND_N {
             let kind = (tx + tz) % TILE_KINDS;
             instances.push(RenderInstance {
-                instance_id: (tz * GROUND_N + tx) as u32 + 1, // 1..=1_000_000, never 0 → pickable
-                instance_version: 1, // ground: version 1 forever (E-lite gate — never re-synced after first)
+                instance_id: (tz * GROUND_N + tx) as u32 + 1, // 1..=1_000_000, never 0 в†’ pickable
+                instance_version: 1, // ground: version 1 forever (E-lite gate вЂ” never re-synced after first)
                 mesh_handle: tile_meshes[kind],
                 transform: Mat4::from_translation(Vec3::new(tx as f32 - 499.5, 0.0, tz as f32 - 499.5)),
                 material: MaterialRef { handle: mat, override_: None },
@@ -319,9 +319,9 @@ fn make_actors_scene(
         for x in 0..ACTORS_N {
             let kind = kind_from_node(x, z);
             let phase = node_phase(x, z);
-            let base_id = ACTOR_ID_BASE + ((z * ACTORS_N + x) * K_MAX) as u32; // +part → unique ids
+            let base_id = ACTOR_ID_BASE + ((z * ACTORS_N + x) * K_MAX) as u32; // +part в†’ unique ids
             let parts = rig_parts(kind);
-            let role = (x + z) % 2; // human kind: node role → medic (0) white coat / electrician (1) blue jacket
+            let role = (x + z) % 2; // human kind: node role в†’ medic (0) white coat / electrician (1) blue jacket
             let tint = if kind == selected { 1.55 } else { 1.0 }; // selected kind reads brighter
             for (part_idx, geo) in parts.iter().copied().enumerate() {
                 let orient_k = orient[kind];
@@ -342,7 +342,7 @@ fn make_actors_scene(
     RenderScene { version, instances: std::mem::take(instances) }
 }
 
-/// Decode: 1..=1_000_000 → ground tile; ACTOR_ID_BASE+1.. → (kind name, node x/z, part name).
+/// Decode: 1..=1_000_000 в†’ ground tile; ACTOR_ID_BASE+1.. в†’ (kind name, node x/z, part name).
 fn decode_pick(id: u32) -> String {
     if id == 0 { return "background".into(); }
     if id <= 1_000_000 {
@@ -355,7 +355,7 @@ fn decode_pick(id: u32) -> String {
         let x = node % ACTORS_N;
         let z = node / ACTORS_N;
         let kind = kind_from_node(x, z);
-        let name = rig_parts(kind).get(part).map(|g| g.name).unwrap_or("—");
+        let name = rig_parts(kind).get(part).map(|g| g.name).unwrap_or("вЂ”");
         format!("actor kind '{kind_name}' node ({x},{z}) part '{name}'", kind_name = KIND_NAMES[kind])
     }
 }
@@ -367,7 +367,7 @@ fn orbit_pos(az: f32, el: f32, r: f32) -> Vec3 {
 fn main() {
     env_logger::init();
     let event_loop = EventLoop::new().expect("event loop");
-    let window = Arc::new(WindowBuilder::new().with_title("game_engine: 1M tiles + 5 mixed actor rigs (variant 3) — 1..5 sel kind, arrows/R-F turn SEL").with_inner_size(winit::dpi::LogicalSize::new(800.0, 600.0)).build(&event_loop).expect("build window"));
+    let window = Arc::new(WindowBuilder::new().with_title("game_engine: 1M tiles + 5 mixed actor rigs (variant 3) вЂ” 1..5 sel kind, arrows/R-F turn SEL").with_inner_size(winit::dpi::LogicalSize::new(800.0, 600.0)).build(&event_loop).expect("build window"));
 
     let mut engine = pollster::block_on(TacticalRenderEngine::new(window.clone())).expect("create engine");
     let mut arena = Arena::<()>::new();
@@ -382,7 +382,7 @@ fn main() {
     }
     engine.register_material(mat, &white_material()).expect("register material");
 
-    // Actor rig meshes: kind_parts[kind][part] — one box per part geometry (mesh cache keeps 1 upload each).
+    // Actor rig meshes: kind_parts[kind][part] вЂ” one box per part geometry (mesh cache keeps 1 upload each).
     let mut kind_parts: Vec<Vec<Handle>> = Vec::with_capacity(KIND_COUNT);
     for kind in 0..KIND_COUNT {
         let parts = rig_parts(kind);
@@ -415,7 +415,7 @@ fn main() {
     engine.camera_mut().set_position(orbit_pos(cam_az, cam_el, cam_r));
     engine.camera_mut().look_at(Vec3::ZERO);
 
-    // Ground: version 1 FOREVER — hash + ~96 MB upload once at startup, then early-return.
+    // Ground: version 1 FOREVER вЂ” hash + ~96 MB upload once at startup, then early-return.
     let ground_scene = make_ground_scene(&tile_meshes, mat, 1, &mut ground_buf);
     engine.sync_render_ground(&ground_scene).expect("sync ground");
     let mut actors_scene = make_actors_scene(&kind_parts, mat, &orient, selected, 0.0, 1, &mut actors_buf);
@@ -423,9 +423,9 @@ fn main() {
     last_sync_time = start.elapsed().as_secs_f32();
 
     println!(
-        "Window: {}×{} flat tiles ({}) + 100×100 MIXED rigs (human/snake/roach/zerg/chuzhoy, kind=(x+z)%5, ~{} actor instances). \
+        "Window: {}Г—{} flat tiles ({}) + 100Г—100 MIXED rigs (human/snake/roach/zerg/chuzhoy, kind=(x+z)%5, ~{} actor instances). \
          1..5 select kind (tints brighter), arrows yaw/pitch SELECTED kind, R/F roll selected, T reset kinds. \
-         Camera W/S/A/D/Q/Z move · J/L orbit · U/O tilt · Numpad +/−/0 move speed. Click decodes tile/(kind,node,part). Escape closes.",
+         Camera W/S/A/D/Q/Z move В· J/L orbit В· U/O tilt В· Numpad +/в€’/0 move speed. Click decodes tile/(kind,node,part). Escape closes.",
         GROUND_N, GROUND_N, GROUND_N * GROUND_N, ACTORS_N * ACTORS_N * K_MAX,
     );
 
@@ -435,7 +435,7 @@ fn main() {
             Event::WindowEvent { event: WindowEvent::CursorMoved { position, .. }, .. } => cursor = (position.x as u32, position.y as u32),
             Event::WindowEvent { event: WindowEvent::MouseInput { button: MouseButton::Left, state: ElementState::Pressed, .. }, .. } => {
                 match engine.pick(cursor.0, cursor.1) {
-                    Some(id) => println!("pick({}, {}) = Some({id}) → {}", cursor.0, cursor.1, decode_pick(id)),
+                    Some(id) => println!("pick({}, {}) = Some({id}) в†’ {}", cursor.0, cursor.1, decode_pick(id)),
                     None => println!("pick({}, {}) = None (background)", cursor.0, cursor.1),
                 }
             }
@@ -487,9 +487,9 @@ fn main() {
             Event::WindowEvent { event: WindowEvent::CloseRequested, .. } => elwt.exit(),
             Event::AboutToWait => {
                 // Animated kinds bump the actors content hash every throttled sync (per-kind
-                // rig+anim semantics differ mathematically); ground version stays 1 → its manager
+                // rig+anim semantics differ mathematically); ground version stays 1 в†’ its manager
                 // early-returns, ground buffers never re-upload. Key changes (orient/selection)
-                // set dirty → one extra actors resync.
+                // set dirty в†’ one extra actors resync.
                 let now = start.elapsed().as_secs_f32();
                 if dirty || (now - last_sync_time) >= sync_period {
                     let ver = 1u64.wrapping_add((now * 45.0) as u64);

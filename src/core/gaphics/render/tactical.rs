@@ -246,6 +246,10 @@ impl RenderEngine for TacticalRenderEngine {
         self.instance_manager.sync_render_scene(scene)
     }
 
+    fn register_texture(&mut self, handle: Handle, rgba: &[u8], width: u32, height: u32) -> Result<()> {
+        self.instance_manager.register_texture(handle, rgba, width, height)
+    }
+
     /// Phase E-lite batch sync: ground tiles (stable version → never re-uploaded after first sync).
     fn sync_render_ground(&mut self, scene: &RenderScene) -> Result<()> {
         self.instance_manager.sync_render_ground(scene)

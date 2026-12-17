@@ -5,8 +5,9 @@ use std::hash::{Hash, Hasher};
 use std::sync::Arc;
 use wgpu::util::DeviceExt;
 use wgpu::{
-    BindGroup, BindGroupDescriptor, BindGroupEntry, BindGroupLayout, Buffer,
-    BufferUsages, Device, Queue, RenderPass, RenderPipeline, SurfaceConfiguration, TextureFormat,
+    BindGroup, BindGroupDescriptor, BindGroupEntry, BindGroupLayout, Buffer, BufferUsages, Device, Queue,
+    RenderPass, RenderPipeline, SurfaceConfiguration, TextureFormat, Texture, TextureUsages, TextureView,
+    Sampler, SamplerDescriptor, Origin3d, ImageCopyTexture, ImageDataLayout,
 };
 
 use crate::common::commons::Handle;
@@ -42,6 +43,11 @@ pub struct StaticInstanceManager {
     material_layout: Arc<BindGroupLayout>,
     device: Arc<Device>,
     queue: Arc<Queue>,
+    /// White 1x1 fallback texture pair (bind when a material has no texture handle) — keeps
+    /// non-textured scenes pixel-identical (inst.color x white texel) while the bind group always
+    /// satisfies the texture/sampler slots of the shared static instance layout.
+    default_white_view: Arc<TextureView>,
+    default_white_sampler: Arc<Sampler>,
 }
 
 impl StaticInstanceManager {
@@ -51,12 +57,33 @@ impl StaticInstanceManager {
         static_instance_layout: Arc<BindGroupLayout>,
         material_layout: Arc<BindGroupLayout>,
     ) -> Self {
+        // White 1x1 fallback texture pair: bound by every group whose material has no texture
+        // handle, keeping the bind group shape stable (4 entries) and non-textured scenes
+        // pixel-identical (inst.color x white texel).
+        let white_tex = device.create_texture(&wgpu::TextureDescriptor {
+            label: Some("Default White 1x1"),
+            size: wgpu::Extent3d { width: 1, height: 1, depth_or_array_layers: 1 },
+            mip_level_count: 1, sample_count: 1, dimension: wgpu::TextureDimension::D2,
+            format: wgpu::TextureFormat::Rgba8Unorm,
+            usage: TextureUsages::TEXTURE_BINDING | TextureUsages::COPY_DST,
+            view_formats: &[],
+        });
+        queue.write_texture(
+            wgpu::ImageCopyTexture { texture: &white_tex, mip_level: 0, origin: Origin3d::ZERO, aspect: wgpu::TextureAspect::All },
+            &[255u8, 255, 255, 255],
+            wgpu::ImageDataLayout { offset: 0, bytes_per_row: Some(4), rows_per_image: Some(1) },
+            wgpu::Extent3d { width: 1, height: 1, depth_or_array_layers: 1 },
+        );
+        let white_view = white_tex.create_view(&wgpu::TextureViewDescriptor::default());
+        let white_sampler = device.create_sampler(&SamplerDescriptor { label: Some("Default White Sampler"), ..Default::default() });
         Self {
             groups: HashMap::new(),
             static_instance_layout,
             material_layout,
             device,
             queue,
+            default_white_view: Arc::new(white_view),
+            default_white_sampler: Arc::new(white_sampler),
         }
     }
 
@@ -98,6 +125,16 @@ impl StaticInstanceManager {
             let count = matrices.len();
             let mesh_index = *mesh_handle_to_index.get(&key.0)
                 .ok_or_else(|| anyhow::anyhow!("Mesh handle not found"))?;
+            // Resolve the texture pair for this group (material handle is key.1): registered
+            // material texture or the white 1x1 fallback so the 4-slot bind group always binds.
+            let tex_view = material_pool.get(&key.1)
+                .and_then(|m| m.texture_view.as_ref())
+                .cloned()
+                .unwrap_or_else(|| self.default_white_view.clone());
+            let tex_sampler = material_pool.get(&key.1)
+                .and_then(|m| m.texture_sampler.as_ref())
+                .cloned()
+                .unwrap_or_else(|| self.default_white_sampler.clone());
             if let Some(mut old_group) = old_groups.remove(&key) {
                 if count == old_group.instances.len() && max_version == old_group.version {
                     // Untouched candidate: version stable — content may still have changed under a
@@ -142,7 +179,7 @@ impl StaticInstanceManager {
                     let _ = old_group;
                     let matrices_hash = Self::group_content_hash(&matrices, &instance_ids);
                     let (buffer, instance_id_buffer, bind_group) = Self::make_buffers_and_bind_group(
-                        &self.device, &self.static_instance_layout, &matrices, &instance_ids,
+                        &self.device, &self.static_instance_layout, &matrices, &instance_ids, &tex_view, &tex_sampler,
                     )?;
                     new_groups.insert(key, StaticGroup {
                         instances: matrices, buffer, bind_group, instance_ids, instance_id_buffer, mesh_index,
@@ -153,6 +190,7 @@ impl StaticInstanceManager {
                 let matrices_hash = Self::group_content_hash(&matrices, &instance_ids);
                 let (buffer, instance_id_buffer, bind_group) = Self::make_buffers_and_bind_group(
                     &self.device, &self.static_instance_layout, &matrices, &instance_ids,
+                    &*tex_view, &*tex_sampler,
                 )?;
                 new_groups.insert(key, StaticGroup {
                     instances: matrices, buffer, bind_group, instance_ids, instance_id_buffer, mesh_index,
@@ -184,6 +222,8 @@ impl StaticInstanceManager {
         layout: &BindGroupLayout,
         matrices: &[InstanceData],
         instance_ids: &[u32],
+        tex_view: &TextureView,
+        tex_sampler: &Sampler,
     ) -> Result<(Buffer, Buffer, BindGroup)> {
         let buffer = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
             label: Some("Static Instance Buffer"),
@@ -201,6 +241,8 @@ impl StaticInstanceManager {
             entries: &[
                 BindGroupEntry { binding: 0, resource: buffer.as_entire_binding() },
                 BindGroupEntry { binding: 1, resource: instance_id_buffer.as_entire_binding() },
+                BindGroupEntry { binding: 2, resource: wgpu::BindingResource::TextureView(tex_view) },
+                BindGroupEntry { binding: 3, resource: wgpu::BindingResource::Sampler(tex_sampler) },
             ],
         });
         Ok((buffer, instance_id_buffer, bind_group))

@@ -11,3 +11,4 @@ fn empty_animated_scene_compiles() {
     engine.sync_render_scene(&scene).unwrap();
     engine.render_frame().unwrap();
 }
+

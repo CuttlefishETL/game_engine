@@ -1,4 +1,4 @@
-﻿use game_engine::TacticalRenderEngine;
+use game_engine::TacticalRenderEngine;
 
 pub async fn make_engine(w: u32, h: u32) -> anyhow::Result<Box<dyn game_engine::RenderEngine>> {
     Ok(Box::new(TacticalRenderEngine::new_headless(w, h).await?))
@@ -35,6 +35,8 @@ fn white_material() -> game_engine::RawMaterial {
         metallic_factor: 0.0,
         roughness_factor: 0.5,
         emissive_factor: [0.0; 3],
-        double_sided: false,
+        double_sided: false, texture_handle: None,
     }
 }
+
+

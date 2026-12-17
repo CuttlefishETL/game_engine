@@ -28,3 +28,4 @@ fn one_static_instance_renders_and_picks() {
     let hit = engine.pick(32, 32);
     assert_eq!(hit, Some(42));
 }
+

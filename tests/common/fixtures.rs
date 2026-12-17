@@ -1,4 +1,4 @@
-﻿use game_engine::{RawMesh, RawMaterial, Vertex};
+use game_engine::{RawMesh, RawMaterial, Vertex};
 
 pub fn setup_basic_assets(engine: &mut dyn game_engine::RenderEngine) -> (game_engine::Handle, game_engine::Handle) {
     let mut arena = thunderdome::Arena::<()>::new();
@@ -34,7 +34,9 @@ pub fn white_material() -> RawMaterial {
         metallic_factor: 0.0,
         roughness_factor: 0.5,
         emissive_factor: [0.0; 3],
-        double_sided: false,
+        double_sided: false, texture_handle: None,
     }
 }
+
+
 

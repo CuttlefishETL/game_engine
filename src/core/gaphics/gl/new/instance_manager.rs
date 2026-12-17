@@ -7,7 +7,12 @@ use anyhow::Result;
 use glam::Mat4;
 use std::collections::HashMap;
 use std::sync::Arc;
-use wgpu::{BindGroup, BindGroupLayout, Buffer, BufferUsages, Device, Queue};
+use wgpu::{
+    BindGroup, BindGroupDescriptor, BindGroupEntry, BindGroupLayout, Buffer, BufferUsages, Device, Queue,
+    RenderPass, RenderPipeline, SurfaceConfiguration, TextureFormat, Texture, TextureDescriptor,
+    TextureDimension, TextureUsages, TextureView, TextureViewDescriptor, Sampler, SamplerDescriptor,
+    Origin3d, ImageCopyTexture, ImageDataLayout,
+};
 use wgpu::util::DeviceExt;
 
 use crate::common::commons::Handle;
@@ -32,6 +37,15 @@ pub struct InstanceInfo {
 pub struct MaterialGpu {
     pub buffer: Arc<Buffer>,
     pub bind_group: Arc<BindGroup>,
+    pub texture_view: Option<Arc<TextureView>>,
+    pub texture_sampler: Option<Arc<Sampler>>,
+}
+
+/// Registered texture resource (view+sampler) a material may reference.
+/// Pooled per handle at register time; the per-group bind group binds it with the instance data.
+pub struct TextureGpu {
+    pub view: Arc<TextureView>,
+    pub sampler: Arc<Sampler>,
 }
 
 pub struct InstanceManager {
@@ -40,6 +54,7 @@ pub struct InstanceManager {
     pub mesh_pool: Vec<GpuMesh>,
     mesh_handle_to_index: HashMap<Handle, usize>,
     material_pool: HashMap<Handle, MaterialGpu>,
+    texture_pool: HashMap<Handle, TextureGpu>,
     skeleton_cache: HashMap<Handle, Arc<RawSkeleton>>,
     animation_cache: HashMap<Handle, Arc<RawAnimation>>,
     last_ground_version: u64,
@@ -105,6 +120,19 @@ impl InstanceManager {
                     ty: wgpu::BindingType::Buffer { ty: wgpu::BufferBindingType::Storage { read_only: true }, has_dynamic_offset: false, min_binding_size: None },
                     count: None,
                 },
+                // Texture channel (Phase: textures on any mesh). Same bind group as instance data so
+                // the static pick pipeline shares one layout; bound per group, white 1x1 default
+                // keeps non-textured scenes byte-identical (inst.color x white texel).
+                wgpu::BindGroupLayoutEntry {
+                    binding: 2, visibility: wgpu::ShaderStages::FRAGMENT,
+                    ty: wgpu::BindingType::Texture { sample_type: wgpu::TextureSampleType::Float { filterable: true }, view_dimension: wgpu::TextureViewDimension::D2, multisampled: false },
+                    count: None,
+                },
+                wgpu::BindGroupLayoutEntry {
+                    binding: 3, visibility: wgpu::ShaderStages::FRAGMENT,
+                    ty: wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering),
+                    count: None,
+                },
             ],
         }));
         let static_instance_id_layout = static_instance_layout.clone();
@@ -138,6 +166,7 @@ impl InstanceManager {
             mesh_pool: Vec::new(),
             mesh_handle_to_index: HashMap::new(),
             material_pool: HashMap::new(),
+            texture_pool: HashMap::new(),
             skeleton_cache: HashMap::new(),
             animation_cache: HashMap::new(),
             last_ground_version: 0,
@@ -178,7 +207,34 @@ impl InstanceManager {
             layout: &self.animated.material_layout(),
             entries: &[wgpu::BindGroupEntry { binding: 0, resource: buffer.as_entire_binding() }],
         });
-        self.material_pool.insert(handle, MaterialGpu { buffer: Arc::new(buffer), bind_group: Arc::new(bind_group) });
+        let (texture_view, texture_sampler) = raw.texture_handle.as_ref()
+            .and_then(|h| self.texture_pool.get(h))
+            .map(|g| (Some(g.view.clone()), Some(g.sampler.clone())))
+            .unwrap_or((None, None));
+        self.material_pool.insert(handle, MaterialGpu { buffer: Arc::new(buffer), bind_group: Arc::new(bind_group), texture_view, texture_sampler });
+        Ok(())
+    }
+
+    /// Register a procedural/preloaded RGBA texture (Phase: textures on any mesh). Plain RGBA8 bytes,
+    /// one miplevel. The handle must be registered BEFORE any RawMaterial referencing it (material
+    /// resolution at register_material reads texture_pool; None handle → white 1x1 fallback at bind).
+    pub fn register_texture(&mut self, handle: Handle, rgba: &[u8], width: u32, height: u32) -> Result<()> {
+        let texture = self.device.create_texture(&wgpu::TextureDescriptor {
+            label: Some("Registered Texture"),
+            size: wgpu::Extent3d { width, height, depth_or_array_layers: 1 },
+            mip_level_count: 1, sample_count: 1, dimension: wgpu::TextureDimension::D2,
+            format: wgpu::TextureFormat::Rgba8Unorm,
+            usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+            view_formats: &[],
+        });
+        self.queue.write_texture(
+            wgpu::ImageCopyTexture { texture: &texture, mip_level: 0, origin: wgpu::Origin3d::ZERO, aspect: wgpu::TextureAspect::All },
+            rgba, wgpu::ImageDataLayout { offset: 0, bytes_per_row: Some(width * 4), rows_per_image: Some(height) },
+            wgpu::Extent3d { width, height, depth_or_array_layers: 1 },
+        );
+        let view = texture.create_view(&wgpu::TextureViewDescriptor::default());
+        let sampler = self.device.create_sampler(&wgpu::SamplerDescriptor { label: Some("Registered Sampler"), ..Default::default() });
+        self.texture_pool.insert(handle, TextureGpu { view: Arc::new(view), sampler: Arc::new(sampler) });
         Ok(())
     }
 

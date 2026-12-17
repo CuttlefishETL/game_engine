@@ -60,7 +60,7 @@ fn box_mesh(hx: f32, hy: f32, hz: f32) -> RawMesh {
 }
 
 fn white_material() -> RawMaterial {
-    RawMaterial { name: "white".into(), base_color_factor: [1.0, 1.0, 1.0, 1.0], metallic_factor: 0.0, roughness_factor: 0.5, emissive_factor: [0.0; 3], double_sided: true }
+    RawMaterial { name: "white".into(), base_color_factor: [1.0, 1.0, 1.0, 1.0], metallic_factor: 0.0, roughness_factor: 0.5, emissive_factor: [0.0; 3], double_sided: true, texture_handle: None }
 }
 
 /// Part layout: (name, pivot from actor origin, local offset from pivot, half-extents, color).
@@ -244,3 +244,4 @@ fn main() {
         }
     });
 }
+

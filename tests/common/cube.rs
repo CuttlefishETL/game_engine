@@ -1,4 +1,4 @@
-use game_engine::{RawMesh, Vertex, RawMaterial, Handle};
+﻿use game_engine::{RawMesh, Vertex, RawMaterial, Handle};
 
 /// Solid unit cube centered at origin (half-extent 1.0), 8 verts + 36 indices (6 faces, 2 tris).
 pub fn cube_raw() -> RawMesh {
@@ -59,6 +59,6 @@ pub fn setup_cube_assets(engine: &mut dyn game_engine::RenderEngine) -> (game_en
     let mesh = arena.insert(());
     let mat = arena.insert(());
     let _ = engine.register_mesh(mesh, cube_raw());
-    let _ = engine.register_material(mat, &RawMaterial { name: "red".into(), base_color_factor: [1.0, 0.15, 0.15, 1.0], metallic_factor: 0.0, roughness_factor: 0.5, emissive_factor: [0.0; 3], double_sided: true });
+    let _ = engine.register_material(mat, &RawMaterial { name: "red".into(), base_color_factor: [1.0, 0.15, 0.15, 1.0], metallic_factor: 0.0, roughness_factor: 0.5, emissive_factor: [0.0; 3], double_sided: true, texture_handle: None });
     (mesh, mat)
 }

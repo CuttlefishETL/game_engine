@@ -7,6 +7,8 @@ struct InstanceData { model_matrix: mat4x4<f32>, bone_offset: u32, _pad1: u32, c
 @group(1) @binding(0) var<uniform> u_picking: PickingUniforms;
 @group(2) @binding(0) var<storage, read> s_instances: array<InstanceData>;
 @group(2) @binding(1) var<storage, read> s_instance_ids: array<u32>;
+@group(2) @binding(2) var base_tex: texture_2d<f32>;
+@group(2) @binding(3) var smp: sampler;
 
 struct Uniforms { view_proj: mat4x4<f32>, light_direction: vec3<f32>, _pad1: u32, light_color: vec3<f32>, light_intensity: f32, }
 struct PickingUniforms { instance_id: u32, alpha_threshold: f32, }

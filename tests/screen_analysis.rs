@@ -134,5 +134,6 @@ fn skinned_quad_renders_no_panic_and_pick_completes() {
 }
 
 fn material_red(name: &str) -> RawMaterial {
-    RawMaterial { name: name.into(), base_color_factor: [1.0, 0.15, 0.15, 1.0], metallic_factor: 0.0, roughness_factor: 0.5, emissive_factor: [0.0; 3], double_sided: true }
+    RawMaterial { name: name.into(), base_color_factor: [1.0, 0.15, 0.15, 1.0], metallic_factor: 0.0, roughness_factor: 0.5, emissive_factor: [0.0; 3], double_sided: true, texture_handle: None }
 }
+
