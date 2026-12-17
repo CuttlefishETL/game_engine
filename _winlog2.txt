@@ -1,0 +1,746 @@
+﻿cargo : warning: unused import: `glam::Mat4`
+строка:4 знак:21
++ ... CE_GPU="1"; cargo run --example interactive_view --quiet 2>&1 | Out-F ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (warning: unused import: `glam::Mat4`:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+ --> src\core\gaphics\gl\bone_renderer.rs:2:5
+  |
+2 | use glam::Mat4;
+  |     ^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `wgpu::util::DeviceExt`
+ --> src\core\gaphics\gl\bone_renderer.rs:3:5
+  |
+3 | use wgpu::util::DeviceExt;
+  |     ^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `glam::Mat4`
+ --> src\core\gaphics\gl\animation\bone_renderer.rs:2:5
+  |
+2 | use glam::Mat4;
+  |     ^^^^^^^^^^
+
+warning: unused import: `wgpu::util::DeviceExt`
+ --> src\core\gaphics\gl\animation\bone_renderer.rs:3:5
+  |
+3 | use wgpu::util::DeviceExt;
+  |     ^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `crate::core::gaphics::common::Vertex`
+  --> src\core\gaphics\gl\new\static_.rs:13:5
+   |
+13 | use crate::core::gaphics::common::Vertex;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `crate::core::gaphics::gl::material_uniform::MaterialUniform`
+  --> src\core\gaphics\gl\new\static_.rs:14:5
+   |
+14 | use crate::core::gaphics::gl::material_uniform::MaterialUniform;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `BindGroupLayout` and `RenderPipeline`
+ --> src\core\gaphics\gl\new\instanced_renderer.rs:3:53
+  |
+3 |     BindGroup, BindGroupDescriptor, BindGroupEntry, BindGroupLayout, BindGroupLayoutDescriptor, Buffer,
+  |                                                     ^^^^^^^^^^^^^^^
+4 |     BufferUsages, Device, Queue, RenderPass, RenderPipeline, SurfaceConfiguration,
+  |                                              ^^^^^^^^^^^^^^
+
+warning: unused import: `Buffer`
+ --> src\core\gaphics\gl\new\picking.rs:2:5
+  |
+2 |     Buffer, BufferDescriptor, BufferUsages, CommandEncoderDescriptor, Device, Queue,
+  |     ^^^^^^
+
+warning: unused import: `types::GpuMesh`
+ --> src\core\gaphics\gl\raycast.rs:3:74
+  |
+3 | use crate::core::gaphics::common::{structures::Aabb, structures::Vertex, types::GpuMesh};
+  |                                                                          ^^^^^^^^^^^^^^
+
+warning: unused variable: `device`
+   --> src\core\gaphics\gl\bone_renderer.rs:128:9
+    |
+128 |         device: &wgpu::Device,
+    |         ^^^^^^ help: if this is intentional, prefix it with an underscore: `_device`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `device`
+   --> src\core\gaphics\gl\animation\bone_renderer.rs:127:9
+    |
+127 |         device: &wgpu::Device,
+    |         ^^^^^^ help: if this is intentional, prefix it with an underscore: `_device`
+
+warning: unused variable: `instance_id_layout`
+  --> src\core\gaphics\gl\new\instance_manager.rs:80:13
+   |
+80 |         let instance_id_layout = instance_layout.clone();
+   |             ^^^^^^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_instance_id_layout`
+
+warning: unused variable: `static_instance_id_layout`
+   --> src\core\gaphics\gl\new\instance_manager.rs:107:13
+    |
+107 |         let static_instance_id_layout = static_instance_layout.clone();
+    |             ^^^^^^^^^^^^^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_static_instan
+ce_id_layout`
+
+warning: unused variable: `picking_uniform_layout`
+   --> src\core\gaphics\gl\new\instance_manager.rs:109:13
+    |
+109 |         let picking_uniform_layout = Arc::new(device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+    |             ^^^^^^^^^^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_picking_uniform_
+layout`
+
+warning: variable does not need to be mutable
+   --> src\core\gaphics\gl\new\instance_manager.rs:201:14
+    |
+201 |         let (mut animated_instances, mut static_instances): (Vec<&RenderInstance>, Vec<&RenderInstance>) =
+    |              ----^^^^^^^^^^^^^^^^^^
+    |              |
+    |              help: remove this `mut`
+    |
+    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: variable does not need to be mutable
+   --> src\core\gaphics\gl\new\instance_manager.rs:201:38
+    |
+201 |         let (mut animated_instances, mut static_instances): (Vec<&RenderInstance>, Vec<&RenderInstance>) =
+    |                                      ----^^^^^^^^^^^^^^^^
+    |                                      |
+    |                                      help: remove this `mut`
+
+warning: unused variable: `group`
+   --> src\core\gaphics\gl\new\animated.rs:221:21
+    |
+221 |                 let group = AnimatedGroup {
+    |                     ^^^^^ help: if this is intentional, prefix it with an underscore: `_group`
+
+warning: unused variable: `material_layout`
+   --> src\core\gaphics\gl\new\animated.rs:280:9
+    |
+280 |         material_layout: &BindGroupLayout,
+    |         ^^^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_material_layout`
+
+warning: unused variable: `material_pool`
+  --> src\core\gaphics\gl\new\static_.rs:59:9
+   |
+59 |         material_pool: &HashMap<Handle, MaterialGpu>,
+   |         ^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_material_pool`
+
+warning: variable does not need to be mutable
+   --> src\core\gaphics\gl\raycast.rs:213:9
+    |
+213 |     let mut closest_hit: Option<Hit> = None;
+    |         ----^^^^^^^^^^^
+    |         |
+    |         help: remove this `mut`
+
+warning: unused variable: `ray`
+   --> src\core\gaphics\gl\raycast.rs:206:5
+    |
+206 |     ray: &Ray,
+    |     ^^^ help: if this is intentional, prefix it with an underscore: `_ray`
+
+warning: unused variable: `should_skip`
+   --> src\core\gaphics\gl\raycast.rs:208:5
+    |
+208 |     should_skip: F,
+    |     ^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_should_skip`
+
+warning: fields `uniform_bind_group` and `uniform_buffer` are never read
+  --> src\core\gaphics\gl\bone_renderer.rs:18:5
+   |
+14 | pub struct BoneRenderer {
+   |            ------------ fields in this struct
+...
+18 |     uniform_bind_group: wgpu::BindGroup,
+   |     ^^^^^^^^^^^^^^^^^^
+19 |     uniform_buffer: wgpu::Buffer,
+   |     ^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: fields `uniform_bind_group` and `uniform_buffer` are never read
+  --> src\core\gaphics\gl\animation\bone_renderer.rs:17:5
+   |
+13 | pub struct BoneRenderer {
+   |            ------------ fields in this struct
+...
+17 |     uniform_bind_group: wgpu::BindGroup,
+   |     ^^^^^^^^^^^^^^^^^^
+18 |     uniform_buffer: wgpu::Buffer,
+   |     ^^^^^^^^^^^^^^
+
+warning: field `bone_dirty` is never read
+  --> src\core\gaphics\gl\new\animated.rs:41:5
+   |
+28 | pub struct AnimatedInstanceManager {
+   |            ----------------------- field in this struct
+...
+41 |     bone_dirty: bool,
+   |     ^^^^^^^^^^
+
+warning: fields `material_layout` and `queue` are never read
+  --> src\core\gaphics\gl\new\static_.rs:30:5
+   |
+27 | pub struct StaticInstanceManager {
+   |            --------------------- fields in this struct
+...
+30 |     material_layout: Arc<BindGroupLayout>,
+   |     ^^^^^^^^^^^^^^^
+31 |     device: Arc<Device>,
+32 |     queue: Arc<Queue>,
+   |     ^^^^^
+
+warning: function `ray_triangle_intersection` is never used
+  --> src\core\gaphics\gl\raycast.rs:54:4
+   |
+54 | fn ray_triangle_intersection(
+   |    ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `ray_mesh_intersection` is never used
+  --> src\core\gaphics\gl\raycast.rs:88:4
+   |
+88 | fn ray_mesh_intersection(ray: &Ray, vertices: &[Vertex], indices: &[u32], aabb: &Aabb) -> Option<(f32, Vec3, Vec3)
+> {
+   |    ^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused `std::result::Result` that must be used
+   --> src\core\gaphics\render\tactical.rs:365:9
+    |
+365 |         self.instance_manager.register_material(handle, raw);
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: this `Result` may be an `Err` variant, which should be handled
+    = note: `#[warn(unused_must_use)]` (part of `#[warn(unused)]`) on by default
+help: use `let _ = ...` to ignore the resulting value
+    |
+365 |         let _ = self.instance_manager.register_material(handle, raw);
+    |         +++++++
+
+warning: variable does not need to be mutable
+  --> examples\interactive_view.rs:62:9
+   |
+62 |     let mut arena = thunderdome::Arena::<()>::new();
+   |         ----^^^^^
+   |         |
+   |         help: remove this `mut`
+   |
+   = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: variable does not need to be mutable
+  --> examples\interactive_view.rs:87:9
+   |
+87 |     let mut yaw: f32 = -1.57;
+   |         ----^^^
+   |         |
+   |         help: remove this `mut`
+
+warning: variable does not need to be mutable
+  --> examples\interactive_view.rs:88:9
+   |
+88 |     let mut pitch: f32 = -0.05;
+   |         ----^^^^^
+   |         |
+   |         help: remove this `mut`
+
+warning: variable does not need to be mutable
+  --> examples\interactive_view.rs:94:9
+   |
+94 |     let mut update_orbit = |engine: &mut TacticalRenderEngine| {
+   |         ----^^^^^^^^^^^^
+   |         |
+   |         help: remove this `mut`
+
+warning: value captured by `yaw` is never read
+   --> examples\interactive_view.rs:129:68
+    |
+129 |                         PhysicalKey::Code(KeyCode::ArrowLeft) => { yaw -= step; update_orbit(&mut engine); }
+    |                                                                    ^^^
+    |
+    = help: did you mean to capture by reference instead?
+    = note: `#[warn(unused_assignments)]` (part of `#[warn(unused)]`) on by default
+
+warning: value assigned to `yaw` is never read
+   --> examples\interactive_view.rs:129:68
+    |
+129 |                         PhysicalKey::Code(KeyCode::ArrowLeft) => { yaw -= step; update_orbit(&mut engine); }
+    |                                                                    ^^^^^^^^^^^
+    |
+    = help: maybe it is overwritten before being read?
+
+warning: value assigned to `yaw` is never read
+   --> examples\interactive_view.rs:130:69
+    |
+130 |                         PhysicalKey::Code(KeyCode::ArrowRight) => { yaw += step; update_orbit(&mut engine); }
+    |                                                                     ^^^^^^^^^^^
+    |
+    = help: maybe it is overwritten before being read?
+
+warning: value captured by `pitch` is never read
+   --> examples\interactive_view.rs:131:66
+    |
+131 |                         PhysicalKey::Code(KeyCode::ArrowUp) => { pitch += step; update_orbit(&mut engine); }
+    |                                                                  ^^^^^
+    |
+    = help: did you mean to capture by reference instead?
+
+warning: value assigned to `pitch` is never read
+   --> examples\interactive_view.rs:131:66
+    |
+131 |                         PhysicalKey::Code(KeyCode::ArrowUp) => { pitch += step; update_orbit(&mut engine); }
+    |                                                                  ^^^^^^^^^^^^^
+    |
+    = help: maybe it is overwritten before being read?
+
+warning: value assigned to `pitch` is never read
+   --> examples\interactive_view.rs:132:68
+    |
+132 |                         PhysicalKey::Code(KeyCode::ArrowDown) => { pitch -= step; update_orbit(&mut engine); }
+    |                                                                    ^^^^^^^^^^^^^
+    |
+    = help: maybe it is overwritten before being read?
+
+warning: unused variable: `arena`
+  --> examples\interactive_view.rs:62:9
+   |
+62 |     let mut arena = thunderdome::Arena::<()>::new();
+   |         ^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_arena`
+   |
+   = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `yaw`
+   --> examples\interactive_view.rs:108:9
+    |
+108 |     let mut yaw: f32 = -0.1;
+    |         ^^^^^^^ help: if this is intentional, prefix it with an underscore: `_yaw`
+
+warning: unused variable: `pitch`
+   --> examples\interactive_view.rs:109:9
+    |
+109 |     let mut pitch: f32 = 0.2;
+    |         ^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_pitch`
+
+warning: unused `Result` that must be used
+   --> examples\interactive_view.rs:113:5
+    |
+113 | /     event_loop.run(move |event, elwt| {
+114 | |         elwt.set_control_flow(ControlFlow::Poll);
+115 | |
+116 | |         match event {
+...   |
+147 | |     });
+    | |______^
+    |
+    = note: this `Result` may be an `Err` variant, which should be handled
+    = note: `#[warn(unused_must_use)]` (part of `#[warn(unused)]`) on by default
+help: use `let _ = ...` to ignore the resulting value
+    |
+113 |     let _ = event_loop.run(move |event, elwt| {
+    |     +++++++
+
+[TRACE_GPU] register_mesh handle_index=0 verts=5 idx=12 vbuf_bytes=320 ibuf_bytes=48
+[TRACE_GPU] sync_render_scene version=1 total=1 visible=1
+[TRACE_GPU]   inst[0] id=1 mesh_key=Index { slot: 0, generation: Generation(1) } color=[1.0, 0.15, 0.15, 1.0] scale=(1.
+00,1.00,1.00) z=0.00
+[TRACE_GPU]   partition animated=0 static=1
+Window open. Click a quad -> console prints Some(1|2|3|4); background -> None.
+Center cyan dot = id 4; green front square = id 2; red big back = id 1; right blue = id 3.
+Arrows orbit around center; WASD translates; Escape closes. dist=22 so quads ~half-screen.
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=true mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] pick_readback texel(352,375) raw_le_u32=0 -> None(clear=0)
+pick(352, 375) = None
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=true mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] pick_readback texel(365,252) raw_le_u32=0 -> None(clear=0)
+pick(365, 252) = None
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=true mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] pick_readback texel(387,250) raw_le_u32=0 -> None(clear=0)
+pick(387, 250) = None
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=true mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] pick_readback texel(386,348) raw_le_u32=0 -> None(clear=0)
+pick(386, 348) = None
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=true mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] pick_readback texel(321,373) raw_le_u32=0 -> None(clear=0)
+pick(321, 373) = None
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=true mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] pick_readback texel(276,299) raw_le_u32=0 -> None(clear=0)
+pick(276, 299) = None
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=true mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] pick_readback texel(320,232) raw_le_u32=0 -> None(clear=0)
+pick(320, 232) = None
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=true mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] pick_readback texel(416,228) raw_le_u32=0 -> None(clear=0)
+pick(416, 228) = None
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=true mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] pick_readback texel(496,302) raw_le_u32=0 -> None(clear=0)
+pick(496, 302) = None
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1

@@ -250,13 +250,20 @@ impl RenderEngine for TacticalRenderEngine {
                 label: Some("Main Encoder"),
             });
         {
+            if crate::core::gaphics::gl::new::common::gpu_trace_enabled() {
+                eprintln!("[TRACE_GPU] frame pass color_fmt={:?} w={} h={} depth_fmt=Depth32Float(gpu) present={:?}", self.config.format, self.config.width, self.config.height, self.config.present_mode);
+            }
             let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("Main Render Pass"),
                 color_attachments: &[Some(wgpu::RenderPassColorAttachment {
                     view: &color_view,
                     resolve_target: None,
                     ops: wgpu::Operations {
-                        load: wgpu::LoadOp::Clear(wgpu::Color::BLACK),
+                        // TRACE: bright-green clear proves the color attachment path (surface + store)
+                        // is alive. If the window shows GREEN, drawing works and the quad fragment
+                        // path is the only suspect; if it stays BLACK, color writes to the
+                        // surface are dead entirely (attachment/format/ viewport), not the mesh.
+                        load: wgpu::LoadOp::Clear(wgpu::Color { r: 0.05, g: 0.85, b: 0.1, a: 1.0 }),
                         store: wgpu::StoreOp::Store,
                     },
                 })],

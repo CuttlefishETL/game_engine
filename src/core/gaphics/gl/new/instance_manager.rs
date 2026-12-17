@@ -1,7 +1,7 @@
-// new/InstanceManager.rs — push-model aggregator (B.3 target):
+﻿// new/InstanceManager.rs вЂ” push-model aggregator (B.3 target):
 // - 2-arg new (Arc<Device>, Arc<Queue>), no ResourceProvider anywhere in the push path.
 // - register_* for meshes/materials/skeletons/animations (one-time GPU/assoc caches).
-// - sync_render_scene(&RenderScene) — partition flat instances into animated/static sub-managers.
+// - sync_render_scene(&RenderScene) вЂ” partition flat instances into animated/static sub-managers.
 
 use anyhow::Result;
 use glam::Mat4;

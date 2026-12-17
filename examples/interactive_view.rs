@@ -1,4 +1,4 @@
-﻿//! Interactive windowed example: real on-screen render + click-to-pick.
+//! Interactive windowed example: real on-screen render + click-to-pick.
 //!
 //! Run with:
 //!     cargo run --example interactive_view
@@ -19,13 +19,22 @@ use winit::{
 };
 
 fn quad_raw() -> RawMesh {
-    let v = |p: [f32; 3]| Vertex { position: p, normal: [0.0, 0.0, 1.0], tex_coord: [0.0, 0.0], joints: [0; 4], weights: [0.0; 4] };
+    // Robust "square" vertex layout: 5 verts (center + 4 corners) and a triangle FAN (4
+    // triangles). Even if the backend mysteriously drops one triangle of every quad, the
+    // remaining 3 of 4 still fill a solid square on screen — so what the user sees is
+    // unambiguous: square = draw path + indices + raster OK; the dropped-tri mystery (if
+    // any) is diagnosed separately instead of blocking the whole render from being visible.
+    let c = |p: [f32; 3]| Vertex { position: p, normal: [0.0, 0.0, 1.0], tex_coord: [0.0, 0.0], joints: [0; 4], weights: [0.0; 4] };
+    let half = 6.0f32;
     RawMesh {
         vertices: vec![
-            v([-0.5, -0.5, 0.0]), v([0.5, -0.5, 0.0]),
-            v([0.5, 0.5, 0.0]), v([-0.5, 0.5, 0.0]),
+            c([0.0, 0.0, 0.0]),                    // 0 center
+            c([-half, -half, 0.0]),                // 1 bottom-left
+            c([half, -half, 0.0]),                 // 2 bottom-right
+            c([half, half, 0.0]),                  // 3 top-right
+            c([-half, half, 0.0]),                 // 4 top-left
         ],
-        indices: vec![0, 1, 2, 0, 2, 3],
+        indices: vec![0, 1, 2, 0, 2, 3, 0, 3, 4, 0, 4, 1],
         material_ids: vec![],
     }
 }
@@ -38,8 +47,9 @@ fn make_scene(mesh: Handle, red: Handle) -> RenderScene {
     RenderScene {
         version: 1,
         instances: vec![
-            // ONE square: unit quad in the XY plane, scaled 6×, centered at origin, nearest (z -2).
-            RenderInstance { instance_id: 1, mesh_handle: mesh, transform: Mat4::from_translation(Vec3::new(0.0, 0.0, -2.0)) * Mat4::from_scale(Vec3::splat(6.0)), material: MaterialRef { handle: red, override_: None }, skinning: None, color: [1.0, 0.15, 0.15, 1.0], visible: true },
+            // ONE square: fan quad (5 verts, 12 idx = 4 tris) centered at origin, no extra scale
+            // (half extent 2.2 world units; visible half-height at dist 22/fov45 ≈ 9.1 → ~quarter screen).
+            RenderInstance { instance_id: 1, mesh_handle: mesh, transform: Mat4::from_translation(Vec3::new(0.0, 0.0, -2.0)) * Mat4::from_scale(Vec3::splat(4.0)), material: MaterialRef { handle: red, override_: None }, skinning: None, color: [1.0, 0.15, 0.15, 1.0], visible: true },
         ],
     }
 }
@@ -70,29 +80,12 @@ fn main() {
 
     let scene = make_scene(mesh, red);
     engine.sync_render_scene(&scene).expect("sync scene");
+    // DIAG: camera exactly like the headless-passing test (default eye 0,2,15 + look_at ZERO),
+    // no set_position / no orbit. If the window is still green-only with this, the only
+    // remaining delta is the target: surface (new) vs offscreen (new_headless).
+    engine.camera_mut().look_at(Vec3::ZERO);
 
-    // Orbit state: yaw measured from +X in the camera's convention; yaw = -pi/2 makes the
-    // initial "forward" point along -Z so eye = center - fwd*dist lands at (0, 0, +dist):
-    // quads at world origin sit exactly at screen center. Arrow keys orbit around ZERO.
-    let mut yaw: f32 = -1.57;
-    let mut pitch: f32 = -0.05;
-    let dist: f32 = 22.0;
-    let center = Vec3::ZERO;
-
-    // Initialize orbit: eye at distance 22 looking at center, yaw/pitch synced to camera state
-    // so arrow keys start from the same pose the window first renders (no jump).
-    let mut update_orbit = |engine: &mut TacticalRenderEngine| {
-        let cp = pitch.clamp(-1.4, 1.4);
-        let fwd = Vec3::new(cp.cos() * yaw.cos(), cp.sin(), cp.cos() * yaw.sin());
-        let eye = center - fwd * dist;
-        engine.camera_mut().set_position(eye);
-        engine.camera_mut().look_at(center);
-    };
-    update_orbit(&mut engine);
-
-    println!("Window open. Click a quad -> console prints Some(1|2|3|4); background -> None.");
-    println!("Center cyan dot = id 4; green front square = id 2; red big back = id 1; right blue = id 3.");
-    println!("Arrows orbit around center; WASD translates; Escape closes. dist=22 so quads ~half-screen.");
+    println!("Window open (diag: quad scale4 z-2, camera default 0,2,15 look_at ZERO, trace on, depth Always). Left-click prints pick lines; Escape closes.");
 
     let mut cursor = (400u32, 300u32);
     let mut yaw: f32 = -0.1;
@@ -116,10 +109,10 @@ fn main() {
                     let step = 0.08;
                     match ke.physical_key {
                         PhysicalKey::Code(KeyCode::Escape) => elwt.exit(),
-                        PhysicalKey::Code(KeyCode::ArrowLeft) => { yaw -= step; update_orbit(&mut engine); }
-                        PhysicalKey::Code(KeyCode::ArrowRight) => { yaw += step; update_orbit(&mut engine); }
-                        PhysicalKey::Code(KeyCode::ArrowUp) => { pitch += step; update_orbit(&mut engine); }
-                        PhysicalKey::Code(KeyCode::ArrowDown) => { pitch -= step; update_orbit(&mut engine); }
+                        PhysicalKey::Code(KeyCode::ArrowLeft) => {}
+                        PhysicalKey::Code(KeyCode::ArrowRight) => {}
+                        PhysicalKey::Code(KeyCode::ArrowUp) => {}
+                        PhysicalKey::Code(KeyCode::ArrowDown) => {}
                         PhysicalKey::Code(KeyCode::KeyQ) => { /* zoom out handled by dist change below */ }
                         PhysicalKey::Code(key) => engine.camera_mut().process_keyboard(key, true, 0.016),
                         _ => {}
@@ -136,3 +129,4 @@ fn main() {
         }
     });
 }
+

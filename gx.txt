@@ -224,9 +224,9 @@ help: use `let _ = ...` to ignore the resulting value
     |         +++++++
 
 warning: variable does not need to be mutable
-  --> examples\interactive_view.rs:52:9
+  --> examples\interactive_view.rs:61:9
    |
-52 |     let mut arena = thunderdome::Arena::<()>::new();
+61 |     let mut arena = thunderdome::Arena::<()>::new();
    |         ----^^^^^
    |         |
    |         help: remove this `mut`
@@ -234,113 +234,113 @@ warning: variable does not need to be mutable
    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
 
 warning: variable does not need to be mutable
-  --> examples\interactive_view.rs:77:9
+  --> examples\interactive_view.rs:86:9
    |
-77 |     let mut yaw: f32 = -1.57;
+86 |     let mut yaw: f32 = -1.57;
    |         ----^^^
    |         |
    |         help: remove this `mut`
 
 warning: variable does not need to be mutable
-  --> examples\interactive_view.rs:78:9
+  --> examples\interactive_view.rs:87:9
    |
-78 |     let mut pitch: f32 = -0.05;
+87 |     let mut pitch: f32 = -0.05;
    |         ----^^^^^
    |         |
    |         help: remove this `mut`
 
 warning: variable does not need to be mutable
-  --> examples\interactive_view.rs:84:9
+  --> examples\interactive_view.rs:93:9
    |
-84 |     let mut update_orbit = |engine: &mut TacticalRenderEngine| {
+93 |     let mut update_orbit = |engine: &mut TacticalRenderEngine| {
    |         ----^^^^^^^^^^^^
    |         |
    |         help: remove this `mut`
 
 warning: value captured by `yaw` is never read
-   --> examples\interactive_view.rs:119:68
+   --> examples\interactive_view.rs:128:68
     |
-119 |                         PhysicalKey::Code(KeyCode::ArrowLeft) => { yaw -= step; update_orbit(&mut engine); }
+128 |                         PhysicalKey::Code(KeyCode::ArrowLeft) => { yaw -= step; update_orbit(&mut engine); }
     |                                                                    ^^^
     |
     = help: did you mean to capture by reference instead?
     = note: `#[warn(unused_assignments)]` (part of `#[warn(unused)]`) on by default
 
 warning: value assigned to `yaw` is never read
-   --> examples\interactive_view.rs:119:68
+   --> examples\interactive_view.rs:128:68
     |
-119 |                         PhysicalKey::Code(KeyCode::ArrowLeft) => { yaw -= step; update_orbit(&mut engine); }
+128 |                         PhysicalKey::Code(KeyCode::ArrowLeft) => { yaw -= step; update_orbit(&mut engine); }
     |                                                                    ^^^^^^^^^^^
     |
     = help: maybe it is overwritten before being read?
 
 warning: value assigned to `yaw` is never read
-   --> examples\interactive_view.rs:120:69
+   --> examples\interactive_view.rs:129:69
     |
-120 |                         PhysicalKey::Code(KeyCode::ArrowRight) => { yaw += step; update_orbit(&mut engine); }
+129 |                         PhysicalKey::Code(KeyCode::ArrowRight) => { yaw += step; update_orbit(&mut engine); }
     |                                                                     ^^^^^^^^^^^
     |
     = help: maybe it is overwritten before being read?
 
 warning: value captured by `pitch` is never read
-   --> examples\interactive_view.rs:121:66
+   --> examples\interactive_view.rs:130:66
     |
-121 |                         PhysicalKey::Code(KeyCode::ArrowUp) => { pitch += step; update_orbit(&mut engine); }
+130 |                         PhysicalKey::Code(KeyCode::ArrowUp) => { pitch += step; update_orbit(&mut engine); }
     |                                                                  ^^^^^
     |
     = help: did you mean to capture by reference instead?
 
 warning: value assigned to `pitch` is never read
-   --> examples\interactive_view.rs:121:66
+   --> examples\interactive_view.rs:130:66
     |
-121 |                         PhysicalKey::Code(KeyCode::ArrowUp) => { pitch += step; update_orbit(&mut engine); }
+130 |                         PhysicalKey::Code(KeyCode::ArrowUp) => { pitch += step; update_orbit(&mut engine); }
     |                                                                  ^^^^^^^^^^^^^
     |
     = help: maybe it is overwritten before being read?
 
 warning: value assigned to `pitch` is never read
-   --> examples\interactive_view.rs:122:68
+   --> examples\interactive_view.rs:131:68
     |
-122 |                         PhysicalKey::Code(KeyCode::ArrowDown) => { pitch -= step; update_orbit(&mut engine); }
+131 |                         PhysicalKey::Code(KeyCode::ArrowDown) => { pitch -= step; update_orbit(&mut engine); }
     |                                                                    ^^^^^^^^^^^^^
     |
     = help: maybe it is overwritten before being read?
 
 warning: unused variable: `arena`
-  --> examples\interactive_view.rs:52:9
+  --> examples\interactive_view.rs:61:9
    |
-52 |     let mut arena = thunderdome::Arena::<()>::new();
+61 |     let mut arena = thunderdome::Arena::<()>::new();
    |         ^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_arena`
    |
    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
 
 warning: unused variable: `yaw`
-  --> examples\interactive_view.rs:98:9
-   |
-98 |     let mut yaw: f32 = -0.1;
-   |         ^^^^^^^ help: if this is intentional, prefix it with an underscore: `_yaw`
+   --> examples\interactive_view.rs:107:9
+    |
+107 |     let mut yaw: f32 = -0.1;
+    |         ^^^^^^^ help: if this is intentional, prefix it with an underscore: `_yaw`
 
 warning: unused variable: `pitch`
-  --> examples\interactive_view.rs:99:9
-   |
-99 |     let mut pitch: f32 = 0.2;
-   |         ^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_pitch`
+   --> examples\interactive_view.rs:108:9
+    |
+108 |     let mut pitch: f32 = 0.2;
+    |         ^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_pitch`
 
 warning: unused `Result` that must be used
-   --> examples\interactive_view.rs:103:5
+   --> examples\interactive_view.rs:112:5
     |
-103 | /     event_loop.run(move |event, elwt| {
-104 | |         elwt.set_control_flow(ControlFlow::Poll);
-105 | |
-106 | |         match event {
+112 | /     event_loop.run(move |event, elwt| {
+113 | |         elwt.set_control_flow(ControlFlow::Poll);
+114 | |
+115 | |         match event {
 ...   |
-137 | |     });
+146 | |     });
     | |______^
     |
     = note: this `Result` may be an `Err` variant, which should be handled
     = note: `#[warn(unused_must_use)]` (part of `#[warn(unused)]`) on by default
 help: use `let _ = ...` to ignore the resulting value
     |
-103 |     let _ = event_loop.run(move |event, elwt| {
+112 |     let _ = event_loop.run(move |event, elwt| {
     |     +++++++
 

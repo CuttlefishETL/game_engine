@@ -1,0 +1,9 @@
+﻿
+[TRACE_GPU] register_mesh handle_index=0 verts=5 idx=12 vbuf_bytes=320 ibuf_bytes=48
+[TRACE_GPU]   inst[0] id=1 mesh_key=Index { slot: 0, generation: Generation(1) } color=[1.0, 0.15, 0.15, 1.0] scale=(1.
+Window open. Click a quad -> console prints Some(1|2|3|4); background -> None.
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+[TRACE_GPU] static_draw is_pick=false mesh_idx=0 verts=5 idx=12 instances=1 ids_first=1
+
+
