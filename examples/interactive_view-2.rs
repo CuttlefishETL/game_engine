@@ -134,25 +134,21 @@ fn actor_transform(node_x: usize, node_z: usize, yaw: f32, pitch: f32, time: f32
 
 fn node_phase(node_x: usize, node_z: usize) -> f32 { (node_x as f32) * 0.37 + (node_z as f32) * 0.61 }
 
-fn make_scene(
+fn make_ground_scene(
     tile_meshes: &[Handle; TILE_KINDS],
-    actor_meshes: &[Handle; K],
     mat: Handle,
-    yaw: f32,
-    pitch: f32,
-    time: f32,
     version: u64,
     instances: &mut Vec<RenderInstance>,
 ) -> RenderScene {
+    // Ground batch: version 1 FOREVER — sync_render_ground early-returns on stable version, so the
+    // 1M tiles are hashed + uploaded ONCE at startup and never re-touched while the ground sits
+    // still. Reuse the allocation across calls (only the first call matters in this example).
     instances.clear();
-
-    // --- Ground: 1000×1000 flat quads, one instance per tile, 10 kinds by (tx+tz)%10.
-    // ids 1..=1_000_000 (never 0 → every tile pickable).
     for tz in 0..GROUND_N {
         for tx in 0..GROUND_N {
             let kind = (tx + tz) % TILE_KINDS;
             instances.push(RenderInstance {
-                instance_id: (tz * GROUND_N + tx) as u32 + 1,
+                instance_id: (tz * GROUND_N + tx) as u32 + 1, // 1..=1_000_000, never 0 → pickable
                 mesh_handle: tile_meshes[kind],
                 transform: Mat4::from_translation(Vec3::new(tx as f32 - 499.5, 0.0, tz as f32 - 499.5)),
                 material: MaterialRef { handle: mat, override_: None },
@@ -162,17 +158,29 @@ fn make_scene(
             });
         }
     }
+    RenderScene { version, instances: std::mem::take(instances) }
+}
 
-    // --- Actors: 100×100 humans at tile centres of a 100×100 sub-grid (spacing 10).
-    // ids 1_000_001..=1_060_000.
+fn make_actors_scene(
+    actor_meshes: &[Handle; K],
+    mat: Handle,
+    yaw: f32,
+    pitch: f32,
+    time: f32,
+    version: u64,
+    instances: &mut Vec<RenderInstance>,
+) -> RenderScene {
+    // Actors batch (skinning: None → actors static manager, its own version gate). Animation
+    // bumps `version` every throttled sync → only this 60k list is re-hashed/re-uploaded.
+    instances.clear();
     for z in 0..ACTORS_N {
         for x in 0..ACTORS_N {
             let phase = node_phase(x, z);
-            let base = 1_000_000u32 + ((z * ACTORS_N + x) * K) as u32;
+            let base_id = 1_000_000u32 + ((z * ACTORS_N + x) * K) as u32; // +part → 1_000_001..=1_060_000
             for which in 0..K {
                 let (_name, _pivot, _offset, _scale, color) = part_spec(which);
                 instances.push(RenderInstance {
-                    instance_id: base + which as u32 + 1,
+                    instance_id: base_id + which as u32 + 1,
                     mesh_handle: actor_meshes[which],
                     transform: actor_transform(x, z, yaw, pitch, time, phase, which),
                     material: MaterialRef { handle: mat, override_: None },
@@ -183,7 +191,6 @@ fn make_scene(
             }
         }
     }
-
     RenderScene { version, instances: std::mem::take(instances) }
 }
 
@@ -244,18 +251,24 @@ fn main() {
     let mut yaw: f32 = 0.6;
     let mut pitch: f32 = 0.5;
     let start = std::time::Instant::now();
-    let mut scene_buf: Vec<RenderInstance> = Vec::with_capacity(GROUND_N * GROUND_N + ACTORS_N * ACTORS_N * K);
-    let mut dirty = false;
-    let mut last_sync_time = 0.0f32;
+    let mut ground_buf: Vec<RenderInstance> = Vec::with_capacity(GROUND_N * GROUND_N);
+    let mut actors_buf: Vec<RenderInstance> = Vec::with_capacity(ACTORS_N * ACTORS_N * K);
+    let mut dirty = false;           // arrow-key edit forces next actors sync
+    let mut last_sync_time = 0.0f32; // throttled actors-sync clock (see SYNC_HZ)
     let sync_period = 1.0 / SYNC_HZ;
 
-    // High top-down vantage: field spans ±499.5 in X/Z; ~1450 high covers ~850 of half-view.
+    // Top-down vantage so the whole 1000×1000 field fits the frustum.
     engine.camera_mut().set_position(Vec3::new(0.0, 1450.0, 1450.0));
     engine.camera_mut().look_at(Vec3::ZERO);
 
     let mut ver: u64 = 1;
-    let mut scene = make_scene(&tile_meshes, &actor_meshes, mat, yaw, pitch, 0.0, ver, &mut scene_buf);
-    engine.sync_render_scene(&scene).expect("sync scene");
+    // Ground: version 1 FOREVER. sync_render_ground hashes + uploads 1M tiles exactly once at
+    // startup; every later call early-returns on the stable version (no re-hash, no upload).
+    let ground_scene = make_ground_scene(&tile_meshes, mat, 1, &mut ground_buf);
+    engine.sync_render_ground(&ground_scene).expect("sync ground");
+    // Actors: their own version + their own manager; animated transform bumps `ver` each sync.
+    let mut actors_scene = make_actors_scene(&actor_meshes, mat, yaw, pitch, 0.0, ver, &mut actors_buf);
+    engine.sync_render_actors(&actors_scene).expect("sync actors");
     last_sync_time = start.elapsed().as_secs_f32();
 
     println!(
@@ -295,16 +308,17 @@ fn main() {
             }
             Event::WindowEvent { event: WindowEvent::CloseRequested, .. } => elwt.exit(),
             Event::AboutToWait => {
-                // Animated actors bump the whole-scene content version every sync, so the static
-                // manager re-hashes ALL 1.06M instances AND re-writes the 10 ground group buffers
-                // (~96 MB) even though the ground never changes. This is the deliberate stress:
-                // one shared InstanceManager + scene-wide version instead of per-batch versions.
+                // Phase E-lite split: actors version bumps each throttled sync (animation), ground
+                // version stays 1 forever → ground manager early-returns (no re-hash, no upload);
+                // only the 60k actors manager re-hashes + re-uploads its ~5.7 MB. This is the
+                // deliberate stress result check: 1M static tiles drawn every frame, ~0 CPU on
+                // ground; actors cost = today's smooth 60k case (+draw 16 groups, GPU-side cheap).
                 let now = start.elapsed().as_secs_f32();
                 if dirty || (now - last_sync_time) >= sync_period {
                     ver += 1;
-                    scene = make_scene(&tile_meshes, &actor_meshes, mat, yaw, pitch, now, ver, &mut scene_buf);
-                    if let Err(e) = engine.sync_render_scene(&scene) {
-                        eprintln!("[ERR] sync_render_scene: {e:#}");
+                    actors_scene = make_actors_scene(&actor_meshes, mat, yaw, pitch, now, ver, &mut actors_buf);
+                    if let Err(e) = engine.sync_render_actors(&actors_scene) {
+                        eprintln!("[ERR] sync_render_actors: {e:#}");
                     }
                     last_sync_time = now;
                     dirty = false;

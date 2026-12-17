@@ -10,6 +10,13 @@ use crate::core::gaphics::render::scene::RenderScene;
 pub trait RenderEngine {
     // Per-frame
     fn sync_render_scene(&mut self, scene: &RenderScene) -> Result<()>;
+
+    /// Batch-split sync (Phase E-lite). Ground tiles and animated actors go through
+    /// SEPARATE version gates: ground keeps a stable version (never re-hashed/re-uploaded
+    /// after the first sync), actors bump theirs on animation. Same shape as sync_render_scene,
+    /// object-safe; additive to the trait.
+    fn sync_render_ground(&mut self, scene: &RenderScene) -> Result<()>;
+    fn sync_render_actors(&mut self, scene: &RenderScene) -> Result<()>;
     fn render_frame(&mut self) -> Result<()>;
     fn pick(&mut self, x: u32, y: u32) -> Option<u32>;
     fn resize(&mut self, width: u32, height: u32);

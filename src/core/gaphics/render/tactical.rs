@@ -246,6 +246,17 @@ impl RenderEngine for TacticalRenderEngine {
         self.instance_manager.sync_render_scene(scene)
     }
 
+    /// Phase E-lite batch sync: ground tiles (stable version → never re-uploaded after first sync).
+    fn sync_render_ground(&mut self, scene: &RenderScene) -> Result<()> {
+        self.instance_manager.sync_render_ground(scene)
+    }
+
+    /// Phase E-lite batch sync: animated actors batch (skinning Some → animated manager,
+    /// rigid None → actors static manager). Version bumped by animation each sync.
+    fn sync_render_actors(&mut self, scene: &RenderScene) -> Result<()> {
+        self.instance_manager.sync_render_actors(scene)
+    }
+
     fn render_frame(&mut self) -> Result<()> {
         // 1. Camera / light uniforms.
         self.renderer
@@ -298,9 +309,9 @@ impl RenderEngine for TacticalRenderEngine {
                 timestamp_writes: None,
             });
 
-            // Unified path: static → animated, both is_picking = false.
+            // Phase E-lite: ground static batch → actors static batch → animated (same order as pick pass).
             self.renderer
-                .render_static(&mut pass, &self.instance_manager, false)?;
+                .render_static_split(&mut pass, &self.instance_manager, false)?;
             self.renderer
                 .render_animated(&mut pass, &self.instance_manager, false)?;
         }

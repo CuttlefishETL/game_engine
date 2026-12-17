@@ -164,6 +164,20 @@ impl InstancedRenderer {
         self.animated_renderer.render(render_pass, &self.uniform_bind_group, &instance_manager.animated, &instance_manager.mesh_pool, is_picking, &self.picking_uniform_bind_group)
     }
 
+    pub fn render_static_split<'a>(
+        &'a self,
+        render_pass: &mut RenderPass<'a>,
+        instance_manager: &'a InstanceManager,
+        is_picking: bool,
+    ) -> Result<()> {
+        // Phase E-lite draw/pick order: ground static batch (stable version → buffers never
+        // re-uploaded while its version is stable) first, then the actors static batch, then
+        // (render_frame/pick) the animated batch. Same private bind groups as render_static.
+        self.static_renderer.render(render_pass, &self.uniform_bind_group, &instance_manager.static_ground, &instance_manager.mesh_pool, is_picking, &self.picking_uniform_bind_group)?;
+        self.static_renderer.render(render_pass, &self.uniform_bind_group, &instance_manager.static_, &instance_manager.mesh_pool, is_picking, &self.picking_uniform_bind_group)?;
+        Ok(())
+    }
+
     pub fn render_static<'a>(&'a self, render_pass: &mut RenderPass<'a>, instance_manager: &'a InstanceManager, is_picking: bool) -> Result<()> {
         self.static_renderer.render(render_pass, &self.uniform_bind_group, &instance_manager.static_, &instance_manager.mesh_pool, is_picking, &self.picking_uniform_bind_group)
     }

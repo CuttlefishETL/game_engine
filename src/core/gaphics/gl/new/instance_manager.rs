@@ -43,9 +43,13 @@ pub struct InstanceManager {
     skeleton_cache: HashMap<Handle, Arc<RawSkeleton>>,
     animation_cache: HashMap<Handle, Arc<RawAnimation>>,
     last_render_version: u64,
+    last_ground_version: u64,
 
     pub animated: AnimatedInstanceManager,
     pub static_: StaticInstanceManager,
+    /// Phase E-lite: ground tiles live in their own static manager with their own version
+    /// gate, so animating actors never re-hash/re-upload the static ground buffers.
+    pub static_ground: StaticInstanceManager,
 }
 
 impl InstanceManager {
@@ -124,6 +128,10 @@ impl InstanceManager {
             Arc::clone(&device), Arc::clone(&queue),
             Arc::clone(&static_instance_layout), Arc::clone(&material_layout),
         );
+        let static_ground = static_::StaticInstanceManager::new(
+            Arc::clone(&device), Arc::clone(&queue),
+            Arc::clone(&static_instance_layout), Arc::clone(&material_layout),
+        );
 
         Ok(Self {
             device,
@@ -134,8 +142,10 @@ impl InstanceManager {
             skeleton_cache: HashMap::new(),
             animation_cache: HashMap::new(),
             last_render_version: 0,
+            last_ground_version: 0,
             animated,
             static_,
+            static_ground,
         })
     }
 
@@ -184,10 +194,37 @@ impl InstanceManager {
 
     // ---- Per-frame sync (B.3.3; replaces update_from_scene) ----
 
+    /// Compat path (single version gate for the whole scene). Retained for existing callers
+    /// (tests, examples that don't batch); delegates to sync_render_actors semantics:
+    /// animated (skinning Some) → animated manager, static (skinning None) → static_ actors
+    /// manager. For per-batch versions (ground stable + actors animated) use the two
+    /// batch methods below instead — that is the fast path interactive_view-2 uses.
     pub fn sync_render_scene(&mut self, scene: &RenderScene) -> Result<()> {
+        self.sync_render_actors(scene)
+    }
+
+    /// Phase E-lite: ground batch. Own version gate (`last_ground_version`): ground tiles
+    /// carry version 1 forever, so every call after the first early-returns WITHOUT touching
+    /// the ground static groups / instance buffers (no re-hash, no write_buffer). Broken
+    /// only when the caller actually bumps ground's scene.version (never in the example).
+    pub fn sync_render_ground(&mut self, scene: &RenderScene) -> Result<()> {
+        if scene.version == self.last_ground_version { return Ok(()); }
+        let mesh_idx = self.mesh_handle_to_index.clone();
+        let mat_pool = self.material_pool.clone();
+        let ground_instances: Vec<&RenderInstance> = scene.instances.iter().filter(|i| i.visible).collect();
+        self.static_ground.sync_render_scene(&ground_instances, &mesh_idx, &mat_pool)?;
+        self.last_ground_version = scene.version;
+        Ok(())
+    }
+
+    /// Phase E-lite: actors batch (animated skinning Some → animated manager; rigid
+    /// skinning None → the actors static manager). Version gated on `last_render_version`
+    /// (animation bumps it each sync); ground groups live in `static_ground` and are
+    /// untouched here.
+    pub fn sync_render_actors(&mut self, scene: &RenderScene) -> Result<()> {
         if scene.version == self.last_render_version { return Ok(()); }
         if crate::core::gaphics::gl::new::common::gpu_trace_enabled() {
-            eprintln!("[TRACE_GPU] sync_render_scene version={} total={} visible={}", scene.version, scene.instances.len(), scene.instances.iter().filter(|i| i.visible).count());
+            eprintln!("[TRACE_GPU] sync_render_actors version={} total={} visible={}", scene.version, scene.instances.len(), scene.instances.iter().filter(|i| i.visible).count());
             for (qi, inst) in scene.instances.iter().filter(|i| i.visible).enumerate() {
                 let s = inst.transform.to_cols_array();
                 eprintln!("[TRACE_GPU]   inst[{qi}] id={} mesh_key={:?} color={:?} scale=({:.2},{:.2},{:.2}) z={:.2}", inst.instance_id, inst.mesh_handle, inst.color, s[0], s[5], s[10], s[14]);

@@ -72,7 +72,8 @@ impl PickingManager {
                 timestamp_writes: None,
             });
             // Один вызов: статика + анимация через единый путь с is_picking=true
-            if let Err(e) = renderer.render_static(&mut pass, instance_manager, true) {
+            // Phase E-lite split: ground static batch first, then actors static (else ground pick misses).
+            if let Err(e) = renderer.render_static_split(&mut pass, instance_manager, true) {
                 eprintln!("Static picking error: {}", e);
                 return None;
             }
