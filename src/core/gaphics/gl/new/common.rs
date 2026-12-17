@@ -4,6 +4,12 @@
 
 use glam::Mat4;
 
+/// Minimal trace gate for the "what actually reaches the GPU" pass. Set TRACE_GPU=1
+/// (env var or `std::env::set_var("TRACE_GPU", "1")` in the example) for eprintln logs.
+pub fn gpu_trace_enabled() -> bool {
+    std::env::var("TRACE_GPU").map(|v| v == "1").unwrap_or(false)
+}
+
 #[repr(C)]
 #[derive(Copy, Clone, bytemuck::Pod, bytemuck::Zeroable)]
 pub struct InstanceData {

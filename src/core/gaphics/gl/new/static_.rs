@@ -239,6 +239,9 @@ impl StaticRenderer {
         render_pass.set_bind_group(1, picking_uniform_bg, &[]);
         for group in static_manager.groups().values() {
             let gpu_mesh = &mesh_pool[group.mesh_index];
+            if crate::core::gaphics::gl::new::common::gpu_trace_enabled() {
+                eprintln!("[TRACE_GPU] static_draw is_pick={is_picking} mesh_idx={} verts={} idx={} instances={} ids_first={}", group.mesh_index, gpu_mesh.cpu_vertices.len(), gpu_mesh.cpu_indices.len(), group.instances.len(), group.instance_ids.first().copied().unwrap_or(u32::MAX));
+            }
             render_pass.set_bind_group(2, &group.bind_group, &[]);
             render_pass.set_vertex_buffer(0, gpu_mesh.vertex_buffer.slice(..));
             render_pass.set_index_buffer(gpu_mesh.index_buffer.slice(..), wgpu::IndexFormat::Uint32);

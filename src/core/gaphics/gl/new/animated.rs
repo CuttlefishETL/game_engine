@@ -383,13 +383,16 @@ impl AnimatedRenderer {
             render_pass.set_bind_group(1, picking_uniform_bg, &[]);
         }
         for group in animated_manager.groups().values() {
-            for (mesh_index, _material_bg) in &group.submeshes {
-                let gpu_mesh = &mesh_pool[*mesh_index];
-                render_pass.set_bind_group(3, &group.instance_bind_group, &[]);
-                render_pass.set_vertex_buffer(0, gpu_mesh.vertex_buffer.slice(..));
-                render_pass.set_index_buffer(gpu_mesh.index_buffer.slice(..), wgpu::IndexFormat::Uint32);
-                render_pass.draw_indexed(0..gpu_mesh.num_indices, 0, 0..group.instances.len() as u32);
-            }
+                for (mesh_index, _material_bg) in &group.submeshes {
+                    let gpu_mesh = &mesh_pool[*mesh_index];
+                    if crate::core::gaphics::gl::new::common::gpu_trace_enabled() {
+                        eprintln!("[TRACE_GPU] animated_draw is_pick={is_picking} mesh_idx={mesh_index} verts={} idx={} instances={} ids_first={}", gpu_mesh.cpu_vertices.len(), gpu_mesh.cpu_indices.len(), group.instances.len(), group.instance_ids.first().copied().unwrap_or(u32::MAX));
+                    }
+                    render_pass.set_bind_group(3, &group.instance_bind_group, &[]);
+                    render_pass.set_vertex_buffer(0, gpu_mesh.vertex_buffer.slice(..));
+                    render_pass.set_index_buffer(gpu_mesh.index_buffer.slice(..), wgpu::IndexFormat::Uint32);
+                    render_pass.draw_indexed(0..gpu_mesh.num_indices, 0, 0..group.instances.len() as u32);
+                }
         }
         Ok(())
     }

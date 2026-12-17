@@ -144,6 +144,10 @@ impl InstanceManager {
     pub fn register_mesh(&mut self, handle: Handle, raw: RawMesh) -> Result<usize> {
         let gpu = self.create_gpu_mesh_from_raw(&raw)?;
         let index = self.mesh_pool.len();
+        if crate::core::gaphics::gl::new::common::gpu_trace_enabled() {
+            eprintln!("[TRACE_GPU] register_mesh handle_index={index} verts={} idx={} vbuf_bytes={} ibuf_bytes={}",
+                raw.vertices.len(), raw.indices.len(), gpu.vertex_buffer.size(), gpu.index_buffer.size());
+        }
         self.mesh_pool.push(gpu);
         self.mesh_handle_to_index.insert(handle, index);
         Ok(index)
@@ -182,6 +186,13 @@ impl InstanceManager {
 
     pub fn sync_render_scene(&mut self, scene: &RenderScene) -> Result<()> {
         if scene.version == self.last_render_version { return Ok(()); }
+        if crate::core::gaphics::gl::new::common::gpu_trace_enabled() {
+            eprintln!("[TRACE_GPU] sync_render_scene version={} total={} visible={}", scene.version, scene.instances.len(), scene.instances.iter().filter(|i| i.visible).count());
+            for (qi, inst) in scene.instances.iter().filter(|i| i.visible).enumerate() {
+                let s = inst.transform.to_cols_array();
+                eprintln!("[TRACE_GPU]   inst[{qi}] id={} mesh_key={:?} color={:?} scale=({:.2},{:.2},{:.2}) z={:.2}", inst.instance_id, inst.mesh_handle, inst.color, s[0], s[5], s[10], s[14]);
+            }
+        }
         // Disjoint clones: sync_* take &mut on sub-managers while caches are &self-owned, so clone maps up front.
         let mesh_idx = self.mesh_handle_to_index.clone();
         let mat_pool = self.material_pool.clone();
@@ -189,6 +200,9 @@ impl InstanceManager {
         let anim_cache = self.animation_cache.clone();
         let (mut animated_instances, mut static_instances): (Vec<&RenderInstance>, Vec<&RenderInstance>) =
             scene.instances.iter().filter(|i| i.visible).partition(|i| i.skinning.is_some());
+        if crate::core::gaphics::gl::new::common::gpu_trace_enabled() {
+            eprintln!("[TRACE_GPU]   partition animated={} static={}", animated_instances.len(), static_instances.len());
+        }
         self.animated.sync_render_scene(&animated_instances, &mesh_idx, &skel_cache, &anim_cache)?;
         self.static_.sync_render_scene(&static_instances, &mesh_idx, &mat_pool)?;
         self.last_render_version = scene.version;

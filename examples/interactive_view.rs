@@ -34,25 +34,22 @@ fn material(name: &str, color: [f32; 4]) -> RawMaterial {
     RawMaterial { name: name.into(), base_color_factor: color, metallic_factor: 0.0, roughness_factor: 0.5, emissive_factor: [0.0; 3], double_sided: true }
 }
 
-fn make_scene(mesh: Handle, red: Handle, green: Handle, blue: Handle, cyan: Handle) -> RenderScene {
+fn make_scene(mesh: Handle, red: Handle) -> RenderScene {
     RenderScene {
         version: 1,
         instances: vec![
-            // Big red back quad covering the center area, drawn first (id 1).
-            RenderInstance { instance_id: 1, mesh_handle: mesh, transform: Mat4::from_scale(Vec3::splat(6.0)), material: MaterialRef { handle: red, override_: None }, skinning: None, color: [1.0, 0.15, 0.15, 1.0], visible: true },
-            // Green front quad, clearly in front (z -1.8), big inset over the red (id 2).
-            RenderInstance { instance_id: 2, mesh_handle: mesh, transform: Mat4::from_translation(Vec3::new(0.0, 0.0, -1.8)) * Mat4::from_scale(Vec3::splat(3.6)), material: MaterialRef { handle: green, override_: None }, skinning: None, color: [0.15, 1.0, 0.25, 1.0], visible: true },
-            // Blue quad right and nearer (id 3) — separate big square.
-            RenderInstance { instance_id: 3, mesh_handle: mesh, transform: Mat4::from_translation(Vec3::new(3.6, 0.0, -1.0)) * Mat4::from_scale(Vec3::splat(2.8)), material: MaterialRef { handle: blue, override_: None }, skinning: None, color: [0.15, 0.35, 1.0, 1.0], visible: true },
-            // Cyan center marker, nearest (z -2.2), smallest — "always hit" center dot so a
-            // click exactly at screen center always resolves an id (id 4).
-            RenderInstance { instance_id: 4, mesh_handle: mesh, transform: Mat4::from_translation(Vec3::new(0.0, 0.0, -2.2)) * Mat4::from_scale(Vec3::splat(1.0)), material: MaterialRef { handle: cyan, override_: None }, skinning: None, color: [0.1, 0.9, 1.0, 1.0], visible: true },
+            // ONE square: unit quad in the XY plane, scaled 6×, centered at origin, nearest (z -2).
+            RenderInstance { instance_id: 1, mesh_handle: mesh, transform: Mat4::from_translation(Vec3::new(0.0, 0.0, -2.0)) * Mat4::from_scale(Vec3::splat(6.0)), material: MaterialRef { handle: red, override_: None }, skinning: None, color: [1.0, 0.15, 0.15, 1.0], visible: true },
         ],
     }
 }
 
 fn main() {
     env_logger::init();
+    // GPU-trace gate: when TRACE_GPU=1 the lib prints mesh registration, scene-sync partition,
+    // per draw-call (static/animated) vertex/index/instance counts and pick-buffer texel
+    // readback to stderr. Run the example with `TRACE_GPU=1 cargo run --example interactive_view`.
+    let mut arena = thunderdome::Arena::<()>::new();
 
     let event_loop = EventLoop::new().expect("event loop");
     let window = Arc::new(
@@ -67,18 +64,20 @@ fn main() {
     let mut arena = thunderdome::Arena::<()>::new();
     let mesh = arena.insert(());
     let red = arena.insert(());
-    let green = arena.insert(());
-    let blue = arena.insert(());
-    let cyan = arena.insert(());
 
     engine.register_mesh(mesh, quad_raw()).expect("register mesh");
     engine.register_material(red, &material("red", [1.0, 0.2, 0.2, 1.0])).expect("register red");
-    engine.register_material(green, &material("green", [0.2, 1.0, 0.3, 1.0])).expect("register green");
-    engine.register_material(blue, &material("blue", [0.2, 0.4, 1.0, 1.0])).expect("register blue");
-    engine.register_material(cyan, &material("cyan", [0.1, 0.9, 1.0, 1.0])).expect("register cyan");
 
-    let scene = make_scene(mesh, red, green, blue, cyan);
+    let scene = make_scene(mesh, red);
     engine.sync_render_scene(&scene).expect("sync scene");
+
+    // Orbit state: yaw measured from +X in the camera's convention; yaw = -pi/2 makes the
+    // initial "forward" point along -Z so eye = center - fwd*dist lands at (0, 0, +dist):
+    // quads at world origin sit exactly at screen center. Arrow keys orbit around ZERO.
+    let mut yaw: f32 = -1.57;
+    let mut pitch: f32 = -0.05;
+    let dist: f32 = 22.0;
+    let center = Vec3::ZERO;
 
     // Initialize orbit: eye at distance 22 looking at center, yaw/pitch synced to camera state
     // so arrow keys start from the same pose the window first renders (no jump).

@@ -120,8 +120,14 @@ impl PickingManager {
         let id = if data.len() >= 4 {
             let bytes: [u8; 4] = [data[0], data[1], data[2], data[3]];
             let id_val = u32::from_le_bytes(bytes);
+            if crate::core::gaphics::gl::new::common::gpu_trace_enabled() {
+                eprintln!("[TRACE_GPU] pick_readback texel({},{}) raw_le_u32={id_val} -> {}", mouse_x, mouse_y, if id_val == 0 { "None(clear=0)" } else { "Some(id)" });
+            }
             if id_val == 0 { None } else { Some(id_val) }
         } else {
+            if crate::core::gaphics::gl::new::common::gpu_trace_enabled() {
+                eprintln!("[TRACE_GPU] pick_readback texel({},{}) mapped_bytes={} (no 4-byte payload)", mouse_x, mouse_y, data.len());
+            }
             None
         };
         drop(data);

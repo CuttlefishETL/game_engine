@@ -1,7 +1,7 @@
 ﻿cargo : warning: unused import: `glam::Mat4`
-строка:4 знак:1
-+ cargo build --example interactive_view --quiet 2>&1 | Out-File gx.txt ...
-+ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+строка:4 знак:163
++ ... econds 500; cargo build --example interactive_view --quiet 2>&1 | Out ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
     + CategoryInfo          : NotSpecified: (warning: unused import: `glam::Mat4`:String) [], RemoteException
     + FullyQualifiedErrorId : NativeCommandError
  
@@ -97,9 +97,9 @@ warning: unused variable: `picking_uniform_layout`
 layout`
 
 warning: variable does not need to be mutable
-   --> src\core\gaphics\gl\new\instance_manager.rs:190:14
+   --> src\core\gaphics\gl\new\instance_manager.rs:201:14
     |
-190 |         let (mut animated_instances, mut static_instances): (Vec<&RenderInstance>, Vec<&RenderInstance>) =
+201 |         let (mut animated_instances, mut static_instances): (Vec<&RenderInstance>, Vec<&RenderInstance>) =
     |              ----^^^^^^^^^^^^^^^^^^
     |              |
     |              help: remove this `mut`
@@ -107,9 +107,9 @@ warning: variable does not need to be mutable
     = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
 
 warning: variable does not need to be mutable
-   --> src\core\gaphics\gl\new\instance_manager.rs:190:38
+   --> src\core\gaphics\gl\new\instance_manager.rs:201:38
     |
-190 |         let (mut animated_instances, mut static_instances): (Vec<&RenderInstance>, Vec<&RenderInstance>) =
+201 |         let (mut animated_instances, mut static_instances): (Vec<&RenderInstance>, Vec<&RenderInstance>) =
     |                                      ----^^^^^^^^^^^^^^^^
     |                                      |
     |                                      help: remove this `mut`
@@ -223,41 +223,124 @@ help: use `let _ = ...` to ignore the resulting value
 365 |         let _ = self.instance_manager.register_material(handle, raw);
     |         +++++++
 
-error[E0425]: cannot find value `pitch` in this scope
-  --> examples\interactive_view.rs:86:18
+warning: variable does not need to be mutable
+  --> examples\interactive_view.rs:52:9
    |
-86 |         let cp = pitch.clamp(-1.4, 1.4);
-   |                  ^^^^^ not found in this scope
-
-error[E0425]: cannot find value `yaw` in this scope
-  --> examples\interactive_view.rs:87:40
+52 |     let mut arena = thunderdome::Arena::<()>::new();
+   |         ----^^^^^
+   |         |
+   |         help: remove this `mut`
    |
-87 |         let fwd = Vec3::new(cp.cos() * yaw.cos(), cp.sin(), cp.cos() * yaw.sin());
-   |                                        ^^^ not found in this scope
+   = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
 
-error[E0425]: cannot find value `yaw` in this scope
-  --> examples\interactive_view.rs:87:72
+warning: variable does not need to be mutable
+  --> examples\interactive_view.rs:77:9
    |
-87 |         let fwd = Vec3::new(cp.cos() * yaw.cos(), cp.sin(), cp.cos() * yaw.sin());
-   |                                                                        ^^^ not found in this scope
+77 |     let mut yaw: f32 = -1.57;
+   |         ----^^^
+   |         |
+   |         help: remove this `mut`
 
-error[E0425]: cannot find value `center` in this scope
-  --> examples\interactive_view.rs:88:19
+warning: variable does not need to be mutable
+  --> examples\interactive_view.rs:78:9
    |
-88 |         let eye = center - fwd * dist;
-   |                   ^^^^^^ not found in this scope
+78 |     let mut pitch: f32 = -0.05;
+   |         ----^^^^^
+   |         |
+   |         help: remove this `mut`
 
-error[E0425]: cannot find value `dist` in this scope
-  --> examples\interactive_view.rs:88:34
+warning: variable does not need to be mutable
+  --> examples\interactive_view.rs:84:9
    |
-88 |         let eye = center - fwd * dist;
-   |                                  ^^^^ not found in this scope
+84 |     let mut update_orbit = |engine: &mut TacticalRenderEngine| {
+   |         ----^^^^^^^^^^^^
+   |         |
+   |         help: remove this `mut`
 
-error[E0425]: cannot find value `center` in this scope
-  --> examples\interactive_view.rs:90:37
+warning: value captured by `yaw` is never read
+   --> examples\interactive_view.rs:119:68
+    |
+119 |                         PhysicalKey::Code(KeyCode::ArrowLeft) => { yaw -= step; update_orbit(&mut engine); }
+    |                                                                    ^^^
+    |
+    = help: did you mean to capture by reference instead?
+    = note: `#[warn(unused_assignments)]` (part of `#[warn(unused)]`) on by default
+
+warning: value assigned to `yaw` is never read
+   --> examples\interactive_view.rs:119:68
+    |
+119 |                         PhysicalKey::Code(KeyCode::ArrowLeft) => { yaw -= step; update_orbit(&mut engine); }
+    |                                                                    ^^^^^^^^^^^
+    |
+    = help: maybe it is overwritten before being read?
+
+warning: value assigned to `yaw` is never read
+   --> examples\interactive_view.rs:120:69
+    |
+120 |                         PhysicalKey::Code(KeyCode::ArrowRight) => { yaw += step; update_orbit(&mut engine); }
+    |                                                                     ^^^^^^^^^^^
+    |
+    = help: maybe it is overwritten before being read?
+
+warning: value captured by `pitch` is never read
+   --> examples\interactive_view.rs:121:66
+    |
+121 |                         PhysicalKey::Code(KeyCode::ArrowUp) => { pitch += step; update_orbit(&mut engine); }
+    |                                                                  ^^^^^
+    |
+    = help: did you mean to capture by reference instead?
+
+warning: value assigned to `pitch` is never read
+   --> examples\interactive_view.rs:121:66
+    |
+121 |                         PhysicalKey::Code(KeyCode::ArrowUp) => { pitch += step; update_orbit(&mut engine); }
+    |                                                                  ^^^^^^^^^^^^^
+    |
+    = help: maybe it is overwritten before being read?
+
+warning: value assigned to `pitch` is never read
+   --> examples\interactive_view.rs:122:68
+    |
+122 |                         PhysicalKey::Code(KeyCode::ArrowDown) => { pitch -= step; update_orbit(&mut engine); }
+    |                                                                    ^^^^^^^^^^^^^
+    |
+    = help: maybe it is overwritten before being read?
+
+warning: unused variable: `arena`
+  --> examples\interactive_view.rs:52:9
    |
-90 |         engine.camera_mut().look_at(center);
-   |                                     ^^^^^^ not found in this scope
+52 |     let mut arena = thunderdome::Arena::<()>::new();
+   |         ^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_arena`
+   |
+   = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
 
-For more information about this error, try `rustc --explain E0425`.
-error: could not compile `game_engine` (example "interactive_view") due to 6 previous errors
+warning: unused variable: `yaw`
+  --> examples\interactive_view.rs:98:9
+   |
+98 |     let mut yaw: f32 = -0.1;
+   |         ^^^^^^^ help: if this is intentional, prefix it with an underscore: `_yaw`
+
+warning: unused variable: `pitch`
+  --> examples\interactive_view.rs:99:9
+   |
+99 |     let mut pitch: f32 = 0.2;
+   |         ^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_pitch`
+
+warning: unused `Result` that must be used
+   --> examples\interactive_view.rs:103:5
+    |
+103 | /     event_loop.run(move |event, elwt| {
+104 | |         elwt.set_control_flow(ControlFlow::Poll);
+105 | |
+106 | |         match event {
+...   |
+137 | |     });
+    | |______^
+    |
+    = note: this `Result` may be an `Err` variant, which should be handled
+    = note: `#[warn(unused_must_use)]` (part of `#[warn(unused)]`) on by default
+help: use `let _ = ...` to ignore the resulting value
+    |
+103 |     let _ = event_loop.run(move |event, elwt| {
+    |     +++++++
+
