@@ -292,6 +292,8 @@ fn main() {
         GROUND_N * GROUND_N + ACTORS_N * ACTORS_N * K,
     );
 
+    let mut step = 5.0;
+
     let _ = event_loop.run(move |event, elwt| {
         elwt.set_control_flow(ControlFlow::Poll);
 
@@ -308,8 +310,18 @@ fn main() {
             }
             Event::WindowEvent { event: WindowEvent::KeyboardInput { event: ke, .. }, .. } => {
                 if ke.state == ElementState::Pressed {
-                    let step = 5.0;
                     match ke.physical_key {
+                        PhysicalKey::Code(KeyCode::Numpad0) => { step = 5.0; }
+                        PhysicalKey::Code(KeyCode::Numpad1) => { step = 10.0; }
+                        PhysicalKey::Code(KeyCode::Numpad2) => { step = 20.0; }
+                        PhysicalKey::Code(KeyCode::Numpad3) => { step = 40.0; }
+                        PhysicalKey::Code(KeyCode::Numpad4) => { step = 80.0; }
+                        PhysicalKey::Code(KeyCode::Numpad5) => { step = 160.0; }
+                        PhysicalKey::Code(KeyCode::Numpad6) => { step = 320.0; }
+                        PhysicalKey::Code(KeyCode::Numpad7) => { step = 740.0; }
+                        PhysicalKey::Code(KeyCode::Numpad8) => { step = 1480.0; }
+                        PhysicalKey::Code(KeyCode::Numpad9) => { step = 2960.0; }
+
                         PhysicalKey::Code(KeyCode::Escape) => elwt.exit(),
                         PhysicalKey::Code(KeyCode::ArrowLeft)  => { yaw   -= step; dirty = true; }
                         PhysicalKey::Code(KeyCode::ArrowRight) => { yaw   += step; dirty = true; }
@@ -321,12 +333,22 @@ fn main() {
                         PhysicalKey::Code(KeyCode::KeyL) => { cam_az -= 0.09; engine.camera_mut().set_position(orbit_pos(cam_az, cam_el, cam_r)); engine.camera_mut().look_at(Vec3::ZERO); }
                         PhysicalKey::Code(KeyCode::KeyU) => { cam_el = (cam_el + 0.07).min(1.4); engine.camera_mut().set_position(orbit_pos(cam_az, cam_el, cam_r)); engine.camera_mut().look_at(Vec3::ZERO); }
                         PhysicalKey::Code(KeyCode::KeyO) => { cam_el = (cam_el - 0.07).max(0.05); engine.camera_mut().set_position(orbit_pos(cam_az, cam_el, cam_r)); engine.camera_mut().look_at(Vec3::ZERO); }
+                        
+                        /*
                         PhysicalKey::Code(KeyCode::KeyW) => { engine.camera_mut().process_keyboard(KeyCode::KeyW, true, 0.016); }
                         PhysicalKey::Code(KeyCode::KeyS) => { engine.camera_mut().process_keyboard(KeyCode::KeyS, true, 0.016); }
                         PhysicalKey::Code(KeyCode::KeyA) => { engine.camera_mut().process_keyboard(KeyCode::KeyA, true, 0.016); }
                         PhysicalKey::Code(KeyCode::KeyD) => { engine.camera_mut().process_keyboard(KeyCode::KeyD, true, 0.016); }
                         PhysicalKey::Code(KeyCode::KeyQ) => { engine.camera_mut().process_keyboard(KeyCode::KeyQ, true, 0.016); }
                         PhysicalKey::Code(KeyCode::KeyZ) => { engine.camera_mut().process_keyboard(KeyCode::KeyZ, true, 0.016); }
+                        */
+                                                PhysicalKey::Code(KeyCode::KeyW) => { engine.camera_mut().process_keyboard(KeyCode::KeyW, true, step); }
+                        PhysicalKey::Code(KeyCode::KeyS) => { engine.camera_mut().process_keyboard(KeyCode::KeyS, true, step); }
+                        PhysicalKey::Code(KeyCode::KeyA) => { engine.camera_mut().process_keyboard(KeyCode::KeyA, true, step); }
+                        PhysicalKey::Code(KeyCode::KeyD) => { engine.camera_mut().process_keyboard(KeyCode::KeyD, true, step); }
+                        PhysicalKey::Code(KeyCode::KeyQ) => { engine.camera_mut().process_keyboard(KeyCode::KeyQ, true, step); }
+                        PhysicalKey::Code(KeyCode::KeyZ) => { engine.camera_mut().process_keyboard(KeyCode::KeyZ, true, step); }
+
                         PhysicalKey::Code(_) => {}
                         _ => {}
                     }

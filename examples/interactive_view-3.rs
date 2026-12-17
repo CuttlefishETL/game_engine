@@ -152,7 +152,6 @@ fn anim_param(kind: usize, part_idx: usize, parts_len: usize) -> AnimParam {
         _ => match part_idx {
             0 => AnimParam { axis: 1, amp: 0.06, speed: 0.7, per_part: 0.0 }, // body
             1 => AnimParam { axis: 1, amp: 0.22, speed: 0.8, per_part: 0.0 }, // head
-            6 if part_idx == 6 => unreachable!(),
             2 | 3 => AnimParam { axis: 1, amp: 0.30, speed: 0.8, per_part: 0.0 }, // arms
             _ => AnimParam { axis: 0, amp: 0.28, speed: 0.9, per_part: 0.0 }, // dorsal tubes
         },
@@ -205,6 +204,42 @@ fn tile_color(kind: usize) -> [f32; 4] {
 
 fn kind_color(kind: usize) -> [f32; 4] {
     match kind { 0 => [0.85, 0.55, 0.45, 1.0], 1 => [0.45, 0.82, 0.55, 1.0], 2 => [0.72, 0.62, 0.30, 1.0], 3 => [0.55, 0.45, 0.85, 1.0], _ => [0.90, 0.50, 0.78, 1.0] }
+}
+
+/// Per-part colours PER RIG (the "медик халат / брюки / лицо / кисти / ботинки" split).
+/// role only affects human torso (kind 0 part 0): 0 = medic white coat, 1 = electrician blue jacket.
+fn part_color(kind: usize, part_idx: usize, role: usize) -> [f32; 4] {
+    match kind {
+        0 => match part_idx {
+            0 => if role == 0 { [0.96, 0.94, 0.90, 1.0] } else { [0.22, 0.50, 0.86, 1.0] }, // coat / jacket
+            1 => [0.92, 0.66, 0.58, 1.0],   // face pink
+            2 | 3 => [0.93, 0.68, 0.60, 1.0], // hands pink
+            _ => [0.15, 0.15, 0.17, 1.0],   // pants + boots dark
+        },
+        1 => match part_idx { // snake: head green, spine segments alternate
+            0 => [0.45, 0.72, 0.40, 1.0],
+            _ => if part_idx % 2 == 0 { [0.30, 0.60, 0.34, 1.0] } else { [0.38, 0.66, 0.40, 1.0] },
+        },
+        2 => match part_idx { // roach: chitin body, darker legs
+            0 => [0.34, 0.30, 0.26, 1.0],
+            1 => [0.42, 0.38, 0.33, 1.0],
+            _ => [0.24, 0.22, 0.20, 1.0],
+        },
+        3 => match part_idx { // zerg: purple body, amber claws, darker legs
+            0 => [0.42, 0.34, 0.62, 1.0],
+            1 => [0.50, 0.42, 0.70, 1.0],
+            2 | 3 => [0.60, 0.55, 0.34, 1.0],
+            6 => [0.50, 0.42, 0.70, 1.0], // tail
+            4 | 5 => [0.34, 0.28, 0.48, 1.0],
+            _ => [0.50, 0.42, 0.70, 1.0],
+        },
+        _ => match part_idx { // chuzhoy: glossy near-black body, grey tubes
+            0 => [0.16, 0.17, 0.19, 1.0],
+            1 => [0.22, 0.22, 0.26, 1.0],
+            2 | 3 => [0.18, 0.19, 0.22, 1.0],
+            _ => [0.30, 0.28, 0.34, 1.0],
+        },
+    }
 }
 
 fn kind_base_orient(kind: usize) -> [f32; 3] {
@@ -289,17 +324,18 @@ fn make_actors_scene(
             let phase = node_phase(x, z);
             let base_id = ACTOR_ID_BASE + ((z * ACTORS_N + x) * K_MAX) as u32; // +part → unique ids
             let parts = rig_parts(kind);
-            let kc = kind_color(kind);
+            let role = (x + z) % 2; // human kind: node role → medic (0) white coat / electrician (1) blue jacket
             let tint = if kind == selected { 1.55 } else { 1.0 }; // selected kind reads brighter
             for (part_idx, geo) in parts.iter().copied().enumerate() {
                 let orient_k = orient[kind];
+                let pc = part_color(kind, part_idx, role);
                 instances.push(RenderInstance {
                     instance_id: base_id + part_idx as u32 + 1,
                     mesh_handle: kind_parts[kind][part_idx],
                     transform: actor_transform(x, z, time, phase, kind, orient_k) * part_local(kind, part_idx, geo, time, phase, orient_k),
                     material: MaterialRef { handle: mat, override_: None },
                     skinning: None,
-                    color: [kc[0] * tint, kc[1] * tint, kc[2] * tint, 1.0],
+                    color: [pc[0] * tint, pc[1] * tint, pc[2] * tint, 1.0],
                     visible: true,
                 });
             }
@@ -366,6 +402,10 @@ fn main() {
     let mut cam_az: f32 = 0.0;
     let mut cam_el: f32 = 0.7854;
     let mut cam_r: f32 = 990.0;
+    // Camera move speed scale (numpad controls this): process_keyboard multiplies by its internal
+    // speed (10.0 default), so per-press distance = 10*move_scale. camera.rs untouched (speed field
+    // private; the existing pattern already passes a fixed 0.016 "dt" here).
+    let mut move_scale: f32 = 0.016;
     let start = std::time::Instant::now();
 
     let mut ground_buf: Vec<RenderInstance> = Vec::with_capacity(GROUND_N * GROUND_N);
@@ -387,7 +427,7 @@ fn main() {
     println!(
         "Window: {}×{} flat tiles ({}) + 100×100 MIXED rigs (human/snake/roach/zerg/chuzhoy, kind=(x+z)%5, ~{} actor instances). \
          1..5 select kind (tints brighter), arrows yaw/pitch SELECTED kind, R/F roll selected, T reset kinds. \
-         Camera W/S/A/D/Q/Z move · J/L orbit · U/O tilt. Click decodes tile/(kind,node,part). Escape closes.",
+         Camera W/S/A/D/Q/Z move · J/L orbit · U/O tilt · Numpad +/−/0 move speed. Click decodes tile/(kind,node,part). Escape closes.",
         GROUND_N, GROUND_N, GROUND_N * GROUND_N, ACTORS_N * ACTORS_N * K_MAX,
     );
 
@@ -417,12 +457,27 @@ fn main() {
                     PhysicalKey::Code(KeyCode::Digit3) => { selected = 2; dirty = true; }
                     PhysicalKey::Code(KeyCode::Digit4) => { selected = 3; dirty = true; }
                     PhysicalKey::Code(KeyCode::Digit5) => { selected = 4; dirty = true; }
-                    PhysicalKey::Code(KeyCode::KeyW) => { engine.camera_mut().process_keyboard(KeyCode::KeyW, true, 0.016); }
-                    PhysicalKey::Code(KeyCode::KeyS) => { engine.camera_mut().process_keyboard(KeyCode::KeyS, true, 0.016); }
-                    PhysicalKey::Code(KeyCode::KeyA) => { engine.camera_mut().process_keyboard(KeyCode::KeyA, true, 0.016); }
-                    PhysicalKey::Code(KeyCode::KeyD) => { engine.camera_mut().process_keyboard(KeyCode::KeyD, true, 0.016); }
-                    PhysicalKey::Code(KeyCode::KeyQ) => { engine.camera_mut().process_keyboard(KeyCode::KeyQ, true, 0.016); }
-                    PhysicalKey::Code(KeyCode::KeyZ) => { engine.camera_mut().process_keyboard(KeyCode::KeyZ, true, 0.016); }
+                    // Numpad movement speed: + faster / - slower (clamped) / 0 reset to 0.016.
+                    PhysicalKey::Code(KeyCode::NumpadAdd) => {
+                        move_scale *= 1.6;
+                        move_scale = move_scale.min(2.0);
+                        println!("[cam] move scale {:.4} (numpad +)", move_scale);
+                    }
+                    PhysicalKey::Code(KeyCode::NumpadSubtract) => {
+                        move_scale *= 0.6;
+                        move_scale = move_scale.max(0.002);
+                        println!("[cam] move scale {:.4} (numpad -)", move_scale);
+                    }
+                    PhysicalKey::Code(KeyCode::Numpad0) => {
+                        move_scale = 0.016;
+                        println!("[cam] move scale reset {:.4} (numpad 0)", move_scale);
+                    }
+                    PhysicalKey::Code(KeyCode::KeyW) => { engine.camera_mut().process_keyboard(KeyCode::KeyW, true, move_scale); }
+                    PhysicalKey::Code(KeyCode::KeyS) => { engine.camera_mut().process_keyboard(KeyCode::KeyS, true, move_scale); }
+                    PhysicalKey::Code(KeyCode::KeyA) => { engine.camera_mut().process_keyboard(KeyCode::KeyA, true, move_scale); }
+                    PhysicalKey::Code(KeyCode::KeyD) => { engine.camera_mut().process_keyboard(KeyCode::KeyD, true, move_scale); }
+                    PhysicalKey::Code(KeyCode::KeyQ) => { engine.camera_mut().process_keyboard(KeyCode::KeyQ, true, move_scale); }
+                    PhysicalKey::Code(KeyCode::KeyZ) => { engine.camera_mut().process_keyboard(KeyCode::KeyZ, true, move_scale); }
                     PhysicalKey::Code(KeyCode::KeyJ) => { cam_az += 0.09; engine.camera_mut().set_position(orbit_pos(cam_az, cam_el, cam_r)); engine.camera_mut().look_at(Vec3::ZERO); }
                     PhysicalKey::Code(KeyCode::KeyL) => { cam_az -= 0.09; engine.camera_mut().set_position(orbit_pos(cam_az, cam_el, cam_r)); engine.camera_mut().look_at(Vec3::ZERO); }
                     PhysicalKey::Code(KeyCode::KeyU) => { cam_el = (cam_el + 0.07).min(1.4); engine.camera_mut().set_position(orbit_pos(cam_az, cam_el, cam_r)); engine.camera_mut().look_at(Vec3::ZERO); }
