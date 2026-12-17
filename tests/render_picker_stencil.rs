@@ -84,6 +84,81 @@ fn render_frame_does_not_panic_with_empty_scene() {
     engine.render_frame().unwrap();
 }
 
+fn quad_scene_scale(mesh_handle: Handle, mat_handle: Handle, id: u32, scale: f32) -> RenderScene {
+    RenderScene {
+        version: 1,
+        instances: vec![RenderInstance {
+            instance_id: id,
+            mesh_handle,
+            transform: Mat4::from_scale(Vec3::splat(scale)),
+            material: MaterialRef { handle: mat_handle, override_: None },
+            skinning: None,
+            color: [0.0, 0.0, 0.0, 1.0],
+            visible: true,
+        }],
+    }
+}
+
+#[test]
+fn real_render_output_per_pixel_readback() {
+    // Renders to the offscreen color target (the headless "screen" output), then reads the GPU
+    // pick buffer back to the CPU at several texels — proving the render pipeline actually
+    // produced a framebuffer and the readback copy works, not just that a method runs.
+    let mut engine = pollster::block_on(common::engine::make_engine(64, 64)).unwrap();
+    let (mesh_handle, mat_handle) = common::fixtures::setup_basic_assets(&mut *engine);
+    engine.camera_mut().look_at(Vec3::ZERO);
+
+    let scene = centered_quad_scene(mesh_handle, mat_handle, 42);
+    engine.sync_render_scene(&scene).unwrap();
+    engine.render_frame().unwrap();
+
+    let c = engine.pick(32, 32);
+    assert_eq!(c, Some(42), "center of the rendered quad must read back its instance id");
+    let tl = engine.pick(4, 4);
+    let br = engine.pick(60, 60);
+    // Off-screen corners must NOT return the on-screen id (real per-texel output, not a constant).
+    assert_ne!(tl, Some(42), "top-left texel outside the quad must differ");
+    assert_ne!(br, Some(42), "bottom-right texel outside the quad must differ");
+}
+
+#[test]
+fn depth_stencil_discriminates_front_and_back_per_pixel() {
+    // Small front quad (drawn first → wins equal depth at center) + big back quad covering the
+    // whole view. Center pixel → small id; corner pixel (outside small, inside big) → must NOT
+    // return the small id. This is the depth/stencil buffer actually discriminating per texel.
+    let mut engine = pollster::block_on(common::engine::make_engine(64, 64)).unwrap();
+    let (mesh_handle, mat_handle) = common::fixtures::setup_basic_assets(&mut *engine);
+    engine.camera_mut().look_at(Vec3::ZERO);
+
+    let scene = RenderScene {
+        version: 1,
+        instances: vec![
+            RenderInstance { instance_id: 100, mesh_handle, transform: Mat4::from_scale(Vec3::splat(0.3)), material: MaterialRef { handle: mat_handle, override_: None }, skinning: None, color: [0.0, 0.0, 0.0, 1.0], visible: true },
+            RenderInstance { instance_id: 200, mesh_handle, transform: Mat4::from_scale(Vec3::splat(2.0)), material: MaterialRef { handle: mat_handle, override_: None }, skinning: None, color: [0.0, 0.0, 0.0, 1.0], visible: true },
+        ],
+    };
+    engine.sync_render_scene(&scene).unwrap();
+    engine.render_frame().unwrap();
+
+    let center = engine.pick(32, 32);
+    assert_eq!(center, Some(100), "center must pick the small front quad (depth kept first-drawn)");
+
+    let corner = engine.pick(8, 8);
+    assert_ne!(corner, Some(100), "corner pixel must not carry the small-quad id (depth/stencil discriminated per-texel)");
+}
+
+#[test]
+fn empty_scene_clears_screen_output() {
+    let mut engine = pollster::block_on(common::engine::make_engine(64, 64)).unwrap();
+    let scene = RenderScene { version: 1, instances: vec![] };
+    engine.sync_render_scene(&scene).unwrap();
+    engine.render_frame().unwrap();
+    // Cleared color+pick targets: querying every point is a hard None, no stale framebuffer id.
+    assert!(engine.pick(32, 32).is_none());
+    assert!(engine.pick(0, 0).is_none());
+    assert!(engine.pick(63, 63).is_none());
+}
+
 fn two_joint_skeleton() -> game_engine::RawSkeleton {
     game_engine::RawSkeleton {
         bone_count: 2,
@@ -148,4 +223,5 @@ fn skinned_instance_renders_and_picks() {
     // sync_render_scene + render_frame bone-matrix path.)
     let _ = engine.pick(32, 32);
 }
+
 
