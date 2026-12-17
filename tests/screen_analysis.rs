@@ -1,25 +1,26 @@
-#[path = "common/mod.rs"]
+﻿#[path = "common/mod.rs"]
 mod common;
 
 use game_engine::{RenderEngine, RenderInstance, RenderScene, MaterialRef, SkinningRef, Handle, RawMaterial};
 use glam::{Mat4, Vec3};
 use winit::keyboard::KeyCode;
 
-/// 1x1-quad через fixture setup_basic_assets: headless pick(32,32)==Some(42) уже доказан
-/// (tests/static_sync). Используется как «геометрия, которая гарантированно даёт фрагменты».
+/// 1x1-quad С‡РµСЂРµР· fixture setup_basic_assets: headless pick(32,32)==Some(42) СѓР¶Рµ РґРѕРєР°Р·Р°РЅ
+/// (tests/static_sync). РСЃРїРѕР»СЊР·СѓРµС‚СЃСЏ РєР°Рє В«РіРµРѕРјРµС‚СЂРёСЏ, РєРѕС‚РѕСЂР°СЏ РіР°СЂР°РЅС‚РёСЂРѕРІР°РЅРЅРѕ РґР°С‘С‚ С„СЂР°РіРјРµРЅС‚С‹В».
 
 fn quad_scene(fixture: (Handle, Handle), id: u32, scale: f32, x: f32, z: f32) -> RenderScene {
     let (mesh, mat) = fixture;
     RenderScene { version: 1, instances: vec![RenderInstance {
         instance_id: id, mesh_handle: mesh,
+        instance_version: 1,
         transform: Mat4::from_translation(Vec3::new(x, 0.0, z)) * Mat4::from_scale(Vec3::splat(scale)),
         material: MaterialRef { handle: mat, override_: None }, skinning: None,
         color: [1.0, 0.15, 0.15, 1.0], visible: true,
     }] }
 }
 
-/// SELF-ANALYSIS (машина сама смотрит «какая точка какая» — pick-id по сетке 8×8 + 64 имитации клика).
-/// id 42 = красный quad fixture (гарантированно даёт фрагменты в headless у static_sync-теста).
+/// SELF-ANALYSIS (РјР°С€РёРЅР° СЃР°РјР° СЃРјРѕС‚СЂРёС‚ В«РєР°РєР°СЏ С‚РѕС‡РєР° РєР°РєР°СЏВ» вЂ” pick-id РїРѕ СЃРµС‚РєРµ 8Г—8 + 64 РёРјРёС‚Р°С†РёРё РєР»РёРєР°).
+/// id 42 = РєСЂР°СЃРЅС‹Р№ quad fixture (РіР°СЂР°РЅС‚РёСЂРѕРІР°РЅРЅРѕ РґР°С‘С‚ С„СЂР°РіРјРµРЅС‚С‹ РІ headless Сѓ static_sync-С‚РµСЃС‚Р°).
 #[test]
 fn self_analyzing_pixel_grid_red_quad_center() {
     let mut engine = pollster::block_on(common::engine::make_engine(64, 64)).unwrap();
@@ -50,7 +51,7 @@ fn self_analyzing_pixel_grid_red_quad_center() {
     assert_eq!(center_id, Some(42), "center texel must pick the quad id 42 (machine-verified, no human at window)");
 }
 
-/// Три quad fixture в ряд — pick середин каждого из трёх кубов/квадов отдельным id.
+/// РўСЂРё quad fixture РІ СЂСЏРґ вЂ” pick СЃРµСЂРµРґРёРЅ РєР°Р¶РґРѕРіРѕ РёР· С‚СЂС‘С… РєСѓР±РѕРІ/РєРІР°РґРѕРІ РѕС‚РґРµР»СЊРЅС‹Рј id.
 #[test]
 fn three_quads_each_picks_its_own_id() {
     let mut engine = pollster::block_on(common::engine::make_engine(64, 64)).unwrap();
@@ -63,9 +64,9 @@ fn three_quads_each_picks_its_own_id() {
     let _ = engine.register_material(m3, &material_red("r3"));
     engine.camera_mut().look_at(Vec3::ZERO);
     let scene = RenderScene { version: 1, instances: vec![
-        RenderInstance { instance_id: 1, mesh_handle: mesh, transform: Mat4::from_translation(Vec3::new(-2.0, 0.0, -2.0)) * Mat4::from_scale(Vec3::splat(1.4)), material: MaterialRef { handle: mat, override_: None }, skinning: None, color: [1.0, 0.15, 0.15, 1.0], visible: true },
-        RenderInstance { instance_id: 2, mesh_handle: mesh, transform: Mat4::from_translation(Vec3::ZERO) * Mat4::from_scale(Vec3::splat(1.4)), material: MaterialRef { handle: m2, override_: None }, skinning: None, color: [0.15, 1.0, 0.15, 1.0], visible: true },
-        RenderInstance { instance_id: 3, mesh_handle: mesh, transform: Mat4::from_translation(Vec3::new(2.0, 0.0, -2.0)) * Mat4::from_scale(Vec3::splat(1.4)), material: MaterialRef { handle: m3, override_: None }, skinning: None, color: [0.15, 0.15, 1.0, 1.0], visible: true },
+        RenderInstance { instance_id: 1, instance_version: 1, mesh_handle: mesh, transform: Mat4::from_translation(Vec3::new(-2.0, 0.0, -2.0)) * Mat4::from_scale(Vec3::splat(1.4)), material: MaterialRef { handle: mat, override_: None }, skinning: None, color: [1.0, 0.15, 0.15, 1.0], visible: true },
+        RenderInstance { instance_id: 2, instance_version: 1, mesh_handle: mesh, transform: Mat4::from_translation(Vec3::ZERO) * Mat4::from_scale(Vec3::splat(1.4)), material: MaterialRef { handle: m2, override_: None }, skinning: None, color: [0.15, 1.0, 0.15, 1.0], visible: true },
+        RenderInstance { instance_id: 3, instance_version: 1, mesh_handle: mesh, transform: Mat4::from_translation(Vec3::new(2.0, 0.0, -2.0)) * Mat4::from_scale(Vec3::splat(1.4)), material: MaterialRef { handle: m3, override_: None }, skinning: None, color: [0.15, 0.15, 1.0, 1.0], visible: true },
     ] };
     engine.sync_render_scene(&scene).unwrap();
     engine.render_frame().unwrap();
@@ -100,6 +101,7 @@ fn cube_renders_no_panic_and_pick_completes() {
     engine.camera_mut().look_at(Vec3::ZERO);
     let scene = RenderScene { version: 1, instances: vec![RenderInstance {
         instance_id: 7, mesh_handle: mesh,
+        instance_version: 1,
         transform: Mat4::from_translation(Vec3::new(0.0, 0.0, -2.0)) * Mat4::from_scale(Vec3::splat(2.0)),
         material: MaterialRef { handle: mat, override_: None }, skinning: None,
         color: [1.0, 0.15, 0.15, 1.0], visible: true,
@@ -120,6 +122,7 @@ fn skinned_quad_renders_no_panic_and_pick_completes() {
     engine.register_animation(clip, std::sync::Arc::new(common::cube::raw_animation_one_channel()));
     let scene = RenderScene { version: 1, instances: vec![RenderInstance {
         instance_id: 9, mesh_handle: mesh,
+        instance_version: 1,
         transform: Mat4::from_translation(Vec3::new(0.0, 0.0, -2.0)) * Mat4::from_scale(Vec3::splat(2.0)),
         material: MaterialRef { handle: mat, override_: None },
         skinning: Some(SkinningRef { skeleton: skel, clip, time: 0.5 }),

@@ -23,7 +23,12 @@ pub struct StaticGroup {
     pub buffer: Buffer,
     pub bind_group: BindGroup,
     pub instance_ids: Vec<u32>,
+    /// id-байты отдельным storage-буфером (binding 1) — нужен для range write_buffer.
+    pub instance_id_buffer: Buffer,
     pub mesh_index: usize,
+    /// канал версии P2: max per-instance версии группы (0 по умолчанию).
+    pub version: u64,
+    pub instance_versions: Vec<u64>,
 }
 
 pub struct StaticInstanceManager {
@@ -60,57 +65,116 @@ impl StaticInstanceManager {
         mesh_handle_to_index: &HashMap<Handle, usize>,
         material_pool: &HashMap<Handle, MaterialGpu>,
     ) -> Result<()> {
-        // Хеш содержимого: id, меш, материал, матрица и цвет каждого инстанса.
-        let current_version = instances.iter().fold(0u64, |acc, i| {
-            let mut h = DefaultHasher::new();
-            i.instance_id.hash(&mut h);
-            i.mesh_handle.hash(&mut h);
-            i.material.handle.hash(&mut h);
-            for f in i.transform.to_cols_array() { f.to_bits().hash(&mut h); }
-            for f in i.color { f.to_bits().hash(&mut h); }
-            acc.wrapping_mul(31).wrapping_add(h.finish())
-        });
-        if current_version != self.last_static_version || !self.initialized {
-            self.initialized = true;
-            self.last_static_version = current_version;
-            self.groups.clear();
-            let mut temp_groups: HashMap<(Handle, Handle, u64), (Vec<InstanceData>, Vec<u32>, Option<MaterialOverride>)> = HashMap::new();
-            for inst in instances {
-                if !inst.visible { continue; }
-                let override_hash = Self::material_override_hash(&inst.material.override_);
-                let key = (inst.mesh_handle, inst.material.handle, override_hash);
-                let entry = temp_groups.entry(key).or_insert((Vec::new(), Vec::new(), inst.material.override_.clone()));
-                let instance_data = InstanceData::new(inst.transform.to_cols_array_2d(), 0, inst.color);
-                entry.0.push(instance_data);
-                entry.1.push(inst.instance_id);
-            }
-            for ((mesh_handle, material_handle, _), (matrices, instance_ids, override_mat)) in temp_groups {
-                if matrices.is_empty() { continue; }
-                let buffer = self.device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-                    label: Some("Static Instance Buffer"),
-                    contents: bytemuck::cast_slice(&matrices),
-                    usage: BufferUsages::STORAGE,
+        // Phase E (P0/P1/P2): per-group version gate + range upload replaces the whole-list
+        // content-hash fold + groups.clear() + whole-buffer rewrite.
+        //  - group (key, count, max instance_version) unchanged → entry kept UN TOUCHED
+        //    (no buffer write, no bind-group recreate). Membership key gone from new list →
+        //    that group is dropped (its entry is simply not re-inserted; leftover old_groups
+        //    at the end are dropped too).
+        //  - count stable, version bumped → reuse buffers+bind group; write_buffer only the
+        //    instance records whose instance_version differs (range) OR one whole-buffer write
+        //    when >half the group is dirty (many small write_buffer calls cost more than one
+        //    big one on fully-animated data — threshold is mandatory).
+        //  - count changed → recreate buffers + bind group (same behaviour as before).
+        let mut temp_groups: HashMap<(Handle, Handle, u64), (Vec<InstanceData>, Vec<u32>, Vec<u64>, Option<MaterialOverride>, u64)> = HashMap::new();
+        for inst in instances {
+            if !inst.visible { continue; }
+            let override_hash = Self::material_override_hash(&inst.material.override_);
+            let key = (inst.mesh_handle, inst.material.handle, override_hash);
+            let entry = temp_groups.entry(key).or_insert((Vec::new(), Vec::new(), Vec::new(), inst.material.override_.clone(), 0));
+            entry.0.push(InstanceData::new(inst.transform.to_cols_array_2d(), 0, inst.color));
+            entry.1.push(inst.instance_id);
+            entry.2.push(inst.instance_version);
+            if inst.instance_version > entry.4 { entry.4 = inst.instance_version; }
+        }
+        let mut old_groups = std::mem::take(&mut self.groups);
+        let mut new_groups = HashMap::new();
+        for (key, (matrices, instance_ids, instance_versions, override_mat, max_version)) in temp_groups {
+            if matrices.is_empty() { continue; }
+            let count = matrices.len();
+            let mesh_index = *mesh_handle_to_index.get(&key.0)
+                .ok_or_else(|| anyhow::anyhow!("Mesh handle not found"))?;
+            if let Some(mut old_group) = old_groups.remove(&key) {
+                if count == old_group.instances.len() && max_version == old_group.version {
+                    // Unchanged composition+content: reuse group entry entirely (buffers + bind group stay).
+                    new_groups.insert(key, old_group);
+                    continue;
+                }
+                if count == old_group.instances.len() {
+                    // Count stable, content dirty (version bumped): range-upload changed records only.
+                    let mut dirty_indices = Vec::with_capacity(count);
+                    for (i, &v) in instance_versions.iter().enumerate() {
+                        if old_group.instance_versions.get(i).copied() != Some(v) { dirty_indices.push(i); }
+                    }
+                    old_group.instances = matrices;
+                    old_group.instance_ids = instance_ids;
+                    old_group.instance_versions = instance_versions;
+                    old_group.version = max_version;
+                    if !dirty_indices.is_empty() {
+                        if dirty_indices.len() * 2 >= count {
+                            self.queue.write_buffer(&old_group.buffer, 0, bytemuck::cast_slice(&old_group.instances));
+                            self.queue.write_buffer(&old_group.instance_id_buffer, 0, bytemuck::cast_slice(&old_group.instance_ids));
+                        } else {
+                            for &i in &dirty_indices {
+                                let record_base = (i as u64) * 96;
+                                self.queue.write_buffer(&old_group.buffer, record_base, bytemuck::cast_slice(&old_group.instances[i..i + 1]));
+                                self.queue.write_buffer(&old_group.instance_id_buffer, (i as u64) * 4, bytemuck::cast_slice(&old_group.instance_ids[i..i + 1]));
+                            }
+                        }
+                    }
+                    new_groups.insert(key, old_group);
+                } else {
+                    // Count changed: recreate buffers + bind group.
+                    let _ = old_group;
+                    let (buffer, instance_id_buffer, bind_group) = Self::make_buffers_and_bind_group(
+                        &self.device, &self.static_instance_layout, &matrices, &instance_ids,
+                    )?;
+                    new_groups.insert(key, StaticGroup {
+                        instances: matrices, buffer, bind_group, instance_ids, instance_id_buffer, mesh_index,
+                        version: max_version, instance_versions,
+                    });
+                }
+            } else {
+                let (buffer, instance_id_buffer, bind_group) = Self::make_buffers_and_bind_group(
+                    &self.device, &self.static_instance_layout, &matrices, &instance_ids,
+                )?;
+                new_groups.insert(key, StaticGroup {
+                    instances: matrices, buffer, bind_group, instance_ids, instance_id_buffer, mesh_index,
+                    version: max_version, instance_versions,
                 });
-                let id_buffer = self.device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-                    label: Some("Static Instance ID Buffer"),
-                    contents: bytemuck::cast_slice(&instance_ids),
-                    usage: BufferUsages::STORAGE,
-                });
-                let bind_group = self.device.create_bind_group(&BindGroupDescriptor {
-                    label: Some("Static Instance Bind Group"),
-                    layout: &self.static_instance_layout,
-                    entries: &[
-                        BindGroupEntry { binding: 0, resource: buffer.as_entire_binding() },
-                        BindGroupEntry { binding: 1, resource: id_buffer.as_entire_binding() },
-                    ],
-                });
-                let mesh_index = *mesh_handle_to_index.get(&mesh_handle)
-                    .ok_or_else(|| anyhow::anyhow!("Mesh handle not found"))?;
-                let group = StaticGroup { instances: matrices, buffer, bind_group, instance_ids, mesh_index };
-                self.groups.insert((mesh_handle, material_handle, Self::material_override_hash(&override_mat)), group);
             }
         }
+        // Groups absent from the new list are dropped here (membership change) — no blanket clear.
+        self.groups = new_groups;
         Ok(())
+    }
+
+    /// Creates the STORAGE buffers + bind group for one static group (count ~100k tiles / 10k actors).
+    fn make_buffers_and_bind_group(
+        device: &Device,
+        layout: &BindGroupLayout,
+        matrices: &[InstanceData],
+        instance_ids: &[u32],
+    ) -> Result<(Buffer, Buffer, BindGroup)> {
+        let buffer = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+            label: Some("Static Instance Buffer"),
+            contents: bytemuck::cast_slice(matrices),
+            usage: BufferUsages::STORAGE | BufferUsages::COPY_DST,
+        });
+        let instance_id_buffer = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+            label: Some("Static Instance ID Buffer"),
+            contents: bytemuck::cast_slice(instance_ids),
+            usage: BufferUsages::STORAGE | BufferUsages::COPY_DST,
+        });
+        let bind_group = device.create_bind_group(&BindGroupDescriptor {
+            label: Some("Static Instance Bind Group"),
+            layout,
+            entries: &[
+                BindGroupEntry { binding: 0, resource: buffer.as_entire_binding() },
+                BindGroupEntry { binding: 1, resource: instance_id_buffer.as_entire_binding() },
+            ],
+        });
+        Ok((buffer, instance_id_buffer, bind_group))
     }
 
     fn material_override_hash(override_mat: &Option<MaterialOverride>) -> u64 {

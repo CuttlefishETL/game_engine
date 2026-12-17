@@ -1,16 +1,16 @@
-//! tests/visual.rs
+﻿//! tests/visual.rs
 //!
-//! Все визуальные / интеграционные тесты движка в одном файле:
-//!   - 4.1 Отображение 3D-объекта (куб виден в центре кадра)
-//!   - 4.2 Пикинг (hit в центре, miss в углу)
-//!   - 4.3 Перемещение объекта (сдвиг центроида красных пикселей)
-//!   - 4.4 Анимация (кадры на t=0 и t=0.5 различаются)
+//! Р’СЃРµ РІРёР·СѓР°Р»СЊРЅС‹Рµ / РёРЅС‚РµРіСЂР°С†РёРѕРЅРЅС‹Рµ С‚РµСЃС‚С‹ РґРІРёР¶РєР° РІ РѕРґРЅРѕРј С„Р°Р№Р»Рµ:
+//!   - 4.1 РћС‚РѕР±СЂР°Р¶РµРЅРёРµ 3D-РѕР±СЉРµРєС‚Р° (РєСѓР± РІРёРґРµРЅ РІ С†РµРЅС‚СЂРµ РєР°РґСЂР°)
+//!   - 4.2 РџРёРєРёРЅРі (hit РІ С†РµРЅС‚СЂРµ, miss РІ СѓРіР»Сѓ)
+//!   - 4.3 РџРµСЂРµРјРµС‰РµРЅРёРµ РѕР±СЉРµРєС‚Р° (СЃРґРІРёРі С†РµРЅС‚СЂРѕРёРґР° РєСЂР°СЃРЅС‹С… РїРёРєСЃРµР»РµР№)
+//!   - 4.4 РђРЅРёРјР°С†РёСЏ (РєР°РґСЂС‹ РЅР° t=0 Рё t=0.5 СЂР°Р·Р»РёС‡Р°СЋС‚СЃСЏ)
 //!
-//! Запуск:
+//! Р—Р°РїСѓСЃРє:
 //!   cargo test --test visual -- --nocapture
 //!
-//! Требует в Cargo.toml (dev-dependencies): pollster, thunderdome, glam, gltf
-//! (все три уже используются в examples/interactive_view.rs и в src/).
+//! РўСЂРµР±СѓРµС‚ РІ Cargo.toml (dev-dependencies): pollster, thunderdome, glam, gltf
+//! (РІСЃРµ С‚СЂРё СѓР¶Рµ РёСЃРїРѕР»СЊР·СѓСЋС‚СЃСЏ РІ examples/interactive_view.rs Рё РІ src/).
 
 use std::sync::Arc;
 
@@ -23,7 +23,7 @@ use glam::{Mat4, Vec3};
 use thunderdome::Arena;
 
 // ============================================================================
-// Helpers — общие для всех тестов
+// Helpers вЂ” РѕР±С‰РёРµ РґР»СЏ РІСЃРµС… С‚РµСЃС‚РѕРІ
 // ============================================================================
 
 fn cube_raw() -> RawMesh {
@@ -63,7 +63,7 @@ fn make_scene(mesh: Handle, red: Handle, tx: f32, version: u64) -> RenderScene {
     RenderScene {
         version,
         instances: vec![RenderInstance {
-            instance_id: 1,
+            instance_id: 1, instance_version: 1,
             mesh_handle: mesh,
             transform: Mat4::from_translation(Vec3::new(tx, 0.0, -2.0))
                 * Mat4::from_scale(Vec3::splat(4.0)),
@@ -89,7 +89,7 @@ fn setup() -> (TacticalRenderEngine, Arena<()>, Handle, Handle) {
     (engine, arena, mesh, red)
 }
 
-/// Центр тяжести «красных» пикселей по X. Возвращает -1.0, если красных нет.
+/// Р¦РµРЅС‚СЂ С‚СЏР¶РµСЃС‚Рё В«РєСЂР°СЃРЅС‹С…В» РїРёРєСЃРµР»РµР№ РїРѕ X. Р’РѕР·РІСЂР°С‰Р°РµС‚ -1.0, РµСЃР»Рё РєСЂР°СЃРЅС‹С… РЅРµС‚.
 fn red_centroid_x(engine: &mut TacticalRenderEngine, w: u32, h: u32) -> f32 {
     let mut sum = 0u64;
     let mut n = 0u64;
@@ -107,7 +107,7 @@ fn red_centroid_x(engine: &mut TacticalRenderEngine, w: u32, h: u32) -> f32 {
 }
 
 // ============================================================================
-// 4.1 Отображение 3D-объекта
+// 4.1 РћС‚РѕР±СЂР°Р¶РµРЅРёРµ 3D-РѕР±СЉРµРєС‚Р°
 // ============================================================================
 
 #[test]
@@ -124,7 +124,7 @@ fn cube_renders_visible_pixels() {
 }
 
 // ============================================================================
-// 4.2 Пикинг
+// 4.2 РџРёРєРёРЅРі
 // ============================================================================
 
 #[test]
@@ -150,7 +150,7 @@ fn picking_misses_at_corner() {
 }
 
 // ============================================================================
-// 4.3 Перемещение объекта
+// 4.3 РџРµСЂРµРјРµС‰РµРЅРёРµ РѕР±СЉРµРєС‚Р°
 // ============================================================================
 
 #[test]
@@ -162,7 +162,7 @@ fn moving_object_shifts_rendered_centroid() {
     engine.render_frame().expect("render A");
     let cx_a = red_centroid_x(&mut engine, 640, 480);
 
-    // version = 2 — форсирует пересинхронизацию в InstanceManager.
+    // version = 2 вЂ” С„РѕСЂСЃРёСЂСѓРµС‚ РїРµСЂРµСЃРёРЅС…СЂРѕРЅРёР·Р°С†РёСЋ РІ InstanceManager.
     let scene_b = make_scene(mesh, red, 2.0, 2);
     engine.sync_render_scene(&scene_b).expect("sync B");
     engine.render_frame().expect("render B");
@@ -173,7 +173,7 @@ fn moving_object_shifts_rendered_centroid() {
 }
 
 // ============================================================================
-// 4.4 Анимация
+// 4.4 РђРЅРёРјР°С†РёСЏ
 // ============================================================================
 
 fn skeleton_2bones() -> RawSkeleton {
@@ -216,7 +216,7 @@ fn render_at_time(
     let scene = RenderScene {
         version: (time.to_bits() as u64).wrapping_add(100),
         instances: vec![RenderInstance {
-            instance_id: 1,
+            instance_id: 1, instance_version: 1,
             mesh_handle: mesh,
             transform: Mat4::from_translation(Vec3::new(0.0, 0.0, -2.0))
                 * Mat4::from_scale(Vec3::splat(4.0)),

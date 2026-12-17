@@ -10,6 +10,7 @@ fn centered_quad_scene(mesh_handle: Handle, mat_handle: Handle, id: u32) -> Rend
         version: 1,
         instances: vec![RenderInstance {
             instance_id: id,
+            instance_version: 1,
             mesh_handle,
             transform: Mat4::from_scale(Vec3::splat(2.0)),
             material: MaterialRef { handle: mat_handle, override_: None },
@@ -39,8 +40,8 @@ fn pick_front_instance_wins_depth_test() {
     let scene = RenderScene {
         version: 1,
         instances: vec![
-            RenderInstance { instance_id: 1, mesh_handle, transform: Mat4::from_scale(Vec3::splat(2.0)), material: MaterialRef { handle: mat_handle, override_: None }, skinning: None, color: [0.0, 0.0, 0.0, 1.0], visible: true },
-            RenderInstance { instance_id: 2, mesh_handle, transform: Mat4::from_scale(Vec3::splat(2.0)), material: MaterialRef { handle: mat_handle, override_: None }, skinning: None, color: [0.0, 0.0, 0.0, 1.0], visible: true },
+            RenderInstance { instance_id: 1, instance_version: 1, mesh_handle, transform: Mat4::from_scale(Vec3::splat(2.0)), material: MaterialRef { handle: mat_handle, override_: None }, skinning: None, color: [0.0, 0.0, 0.0, 1.0], visible: true },
+            RenderInstance { instance_id: 2, instance_version: 1, mesh_handle, transform: Mat4::from_scale(Vec3::splat(2.0)), material: MaterialRef { handle: mat_handle, override_: None }, skinning: None, color: [0.0, 0.0, 0.0, 1.0], visible: true },
         ],
     };
     engine.sync_render_scene(&scene).unwrap();
@@ -89,6 +90,7 @@ fn quad_scene_scale(mesh_handle: Handle, mat_handle: Handle, id: u32, scale: f32
         version: 1,
         instances: vec![RenderInstance {
             instance_id: id,
+            instance_version: 1,
             mesh_handle,
             transform: Mat4::from_scale(Vec3::splat(scale)),
             material: MaterialRef { handle: mat_handle, override_: None },
@@ -135,8 +137,8 @@ fn depth_stencil_discriminates_front_and_back_per_pixel() {
     let scene = RenderScene {
         version: 1,
         instances: vec![
-            RenderInstance { instance_id: 100, mesh_handle, transform: Mat4::from_translation(Vec3::new(0.0, 0.0, -1.2)) * Mat4::from_scale(Vec3::splat(0.3)), material: MaterialRef { handle: mat_handle, override_: None }, skinning: None, color: [0.0, 0.0, 0.0, 1.0], visible: true },
-            RenderInstance { instance_id: 200, mesh_handle, transform: Mat4::from_scale(Vec3::splat(8.0)), material: MaterialRef { handle: mat_handle, override_: None }, skinning: None, color: [0.0, 0.0, 0.0, 1.0], visible: true },
+            RenderInstance { instance_id: 100, instance_version: 1, mesh_handle, transform: Mat4::from_translation(Vec3::new(0.0, 0.0, -1.2)) * Mat4::from_scale(Vec3::splat(0.3)), material: MaterialRef { handle: mat_handle, override_: None }, skinning: None, color: [0.0, 0.0, 0.0, 1.0], visible: true },
+            RenderInstance { instance_id: 200, instance_version: 1, mesh_handle, transform: Mat4::from_scale(Vec3::splat(8.0)), material: MaterialRef { handle: mat_handle, override_: None }, skinning: None, color: [0.0, 0.0, 0.0, 1.0], visible: true },
         ],
     };
     engine.sync_render_scene(&scene).unwrap();
@@ -198,6 +200,7 @@ fn skinned_quad_scene(mesh_handle: Handle, mat_handle: Handle, skel_handle: Hand
         version: 1,
         instances: vec![RenderInstance {
             instance_id: id,
+            instance_version: 1,
             mesh_handle,
             transform: Mat4::from_scale(Vec3::splat(2.0)),
             material: MaterialRef { handle: mat_handle, override_: None },

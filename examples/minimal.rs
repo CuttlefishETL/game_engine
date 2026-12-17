@@ -1,4 +1,4 @@
-// examples/minimal.rs
+﻿// examples/minimal.rs
 //
 //! Minimal headless example: render one quad, pick it, print the result.
 //!
@@ -12,7 +12,7 @@
 //! 4. `sync_render_scene` + `render_frame`
 //! 5. GPU picking
 //!
-//! Note: no `Scene`, `Actor`, `Faction`, `Tilemap` — only `RenderScene` /
+//! Note: no `Scene`, `Actor`, `Faction`, `Tilemap` вЂ” only `RenderScene` /
 //! `RenderInstance` / `MaterialRef` / `SkinningRef`. Game-side knows its
 //! own entities; the library knows only primitives.
 //!
@@ -21,9 +21,9 @@
 //! Library additions required from phases B and D:
 //!
 //! * `TacticalRenderEngine::new_headless(width, height) -> Result<Self>`
-//!   (async) — creates device/queue without a winit surface, renders to an
+//!   (async) вЂ” creates device/queue without a winit surface, renders to an
 //!   offscreen color texture, skips `frame.present()`.
-//! * `Camera::look_at(target: Vec3)` — orients the camera at a world point:
+//! * `Camera::look_at(target: Vec3)` вЂ” orients the camera at a world point:
 //!   ```ignore
 //!   pub fn look_at(&mut self, target: Vec3) {
 //!       let dir = (target - self.position).normalize();
@@ -69,7 +69,7 @@ async fn run() -> anyhow::Result<()> {
     //
     // Handles are `thunderdome::Index`. In real code they come from
     // `ResourceManager` (allocated by the asset loader). For the example we
-    // use a throwaway arena — the values only need to be unique and stable.
+    // use a throwaway arena вЂ” the values only need to be unique and stable.
     // -----------------------------------------------------------------------
     let mut arena = thunderdome::Arena::<()>::new();
     let mesh_handle: Handle = arena.insert(());
@@ -79,20 +79,20 @@ async fn run() -> anyhow::Result<()> {
     engine.register_material(mat_handle, &white_material())?;
 
     // -----------------------------------------------------------------------
-    // 3. Build a RenderScene from library primitives — nothing game-specific.
+    // 3. Build a RenderScene from library primitives вЂ” nothing game-specific.
     // -----------------------------------------------------------------------
     let scene = RenderScene {
         version: 1,
         instances: vec![RenderInstance {
-            instance_id: 42, // non-zero → pickable
+            instance_id: 42, instance_version: 1, // non-zero в†’ pickable
             mesh_handle,
-            transform: Mat4::from_scale(Vec3::splat(2.0)), // 2×2 quad at origin
+            transform: Mat4::from_scale(Vec3::splat(2.0)), // 2Г—2 quad at origin
             material: MaterialRef {
                 handle: mat_handle,
                 override_: None,
             },
             skinning: None,
-            color: [0.0, 0.0, 0.0, 1.0], // shadow = 0 → fully lit
+            color: [0.0, 0.0, 0.0, 1.0], // shadow = 0 в†’ fully lit
             visible: true,
         }],
     };
@@ -115,7 +115,7 @@ async fn run() -> anyhow::Result<()> {
 }
 
 // ---------------------------------------------------------------------------
-// Fixtures — in a real app these come from glTF / ResourceManager.
+// Fixtures вЂ” in a real app these come from glTF / ResourceManager.
 // ---------------------------------------------------------------------------
 
 /// Unit quad in the XY plane, normal +Z.

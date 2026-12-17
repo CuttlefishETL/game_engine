@@ -5,7 +5,7 @@ use game_engine::{RenderEngine, RenderInstance, RenderScene, MaterialRef, Handle
 use glam::{Mat4, Vec3};
 
 fn single_quad(mesh: Handle, mat: Handle, id: u32, scale: f32, z: f32) -> RenderScene {
-    RenderScene { version: 1, instances: vec![RenderInstance { instance_id: id, mesh_handle: mesh, transform: Mat4::from_translation(Vec3::new(0.0, 0.0, z)) * Mat4::from_scale(Vec3::splat(scale)), material: MaterialRef { handle: mat, override_: None }, skinning: None, color: [1.0, 0.15, 0.15, 1.0], visible: true }] }
+    RenderScene { version: 1, instances: vec![RenderInstance { instance_id: id, instance_version: 1, mesh_handle: mesh, transform: Mat4::from_translation(Vec3::new(0.0, 0.0, z)) * Mat4::from_scale(Vec3::splat(scale)), material: MaterialRef { handle: mat, override_: None }, skinning: None, color: [1.0, 0.15, 0.15, 1.0], visible: true }] }
 }
 
 #[test]

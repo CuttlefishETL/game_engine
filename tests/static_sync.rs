@@ -13,7 +13,7 @@ fn one_static_instance_renders_and_picks() {
     let scene = RenderScene {
         version: 1,
         instances: vec![RenderInstance {
-            instance_id: 42,
+            instance_id: 42, instance_version: 1,
             mesh_handle,
             transform: Mat4::from_scale(Vec3::splat(2.0)),
             material: MaterialRef { handle: mat_handle, override_: None },

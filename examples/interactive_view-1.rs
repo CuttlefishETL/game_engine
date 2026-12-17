@@ -1,4 +1,4 @@
-//! Interactive windowed example (variant 2): multi-part rigid actor on the static path, no skinning.
+﻿//! Interactive windowed example (variant 2): multi-part rigid actor on the static path, no skinning.
 //!
 //! Run with:
 //!     cargo run --example interactive_view-1
@@ -28,12 +28,12 @@ use winit::{
     window::WindowBuilder,
 };
 
-const GRID_N: usize = 100;         // nodes per side of the lattice (100×100×K = 60000 instances)
+const GRID_N: usize = 100;         // nodes per side of the lattice (100Г—100Г—K = 60000 instances)
 const SPACING: f32 = 1.2;          // distance between neighbouring actor origins
 const K: usize = 6;                // parts per actor: torso, head, arm_l, arm_r, leg_l, leg_r
 /// Re-sync cadence for animated content. The static path versions instance buffers by content
 /// hash, so a per-part transform animation would otherwise hash 60000 instances AND upload
-/// 6× ~960KB to the queue every frame at ~60 Hz. Rendering itself keeps running every frame;
+/// 6Г— ~960KB to the queue every frame at ~60 Hz. Rendering itself keeps running every frame;
 /// only (hash + upload) work is throttled to this rate. Arrow-key edits force a sync next frame.
 const SYNC_HZ: f32 = 45.0;
 
@@ -88,7 +88,7 @@ fn part_rotation(which: usize, time: f32, phase: f32) -> Mat4 {
     }
 }
 
-/// Local part transform: T(pivot) * R(time) * T(offset) * S(scale) — "rotates at the pivot point".
+/// Local part transform: T(pivot) * R(time) * T(offset) * S(scale) вЂ” "rotates at the pivot point".
 fn part_local(which: usize, time: f32, phase: f32) -> Mat4 {
     let (_name, pivot, offset, scale, _color) = part_spec(which);
     Mat4::from_translation(pivot) * part_rotation(which, time, phase) * Mat4::from_translation(offset) * Mat4::from_scale(scale)
@@ -114,15 +114,16 @@ fn make_scene(
     for z in 0..GRID_N {
         for x in 0..GRID_N {
             let phase = node_phase(x, z);
-            let base_id = ((z * GRID_N + x) * K) as u32; // +part below → ids 1..=GRID_N*GRID_N*K
+            let base_id = ((z * GRID_N + x) * K) as u32; // +part below в†’ ids 1..=GRID_N*GRID_N*K
             for which in 0..K {
                 let (_name, _pivot, _offset, _scale, color) = part_spec(which);
                 instances.push(RenderInstance {
                     instance_id: base_id + which as u32 + 1,
+                    instance_version: 1,
                     mesh_handle: meshes[which],
                     transform: actor_transform(x, z, yaw, pitch, time, phase, which),
                     material: MaterialRef { handle: mat, override_: None },
-                    skinning: None, // rigid parts — no skeleton/bone path on purpose
+                    skinning: None, // rigid parts вЂ” no skeleton/bone path on purpose
                     color,
                     visible: true,
                 });
@@ -145,7 +146,7 @@ fn main() {
     let event_loop = EventLoop::new().expect("event loop");
     let window = Arc::new(
         WindowBuilder::new()
-            .with_title("game_engine: multi-part rigid actors (variant 2) — arrows yaw/pitch, click picks node+part")
+            .with_title("game_engine: multi-part rigid actors (variant 2) вЂ” arrows yaw/pitch, click picks node+part")
             .with_inner_size(winit::dpi::LogicalSize::new(800.0, 600.0))
             .build(&event_loop).expect("build window"),
     );
@@ -176,7 +177,7 @@ fn main() {
     let mut last_sync_time = 0.0f32; // throttled sync clock (see SYNC_HZ)
     let sync_period = 1.0 / SYNC_HZ;
 
-    // Top-down vantage so the whole 100×100 actor field fits the frustum.
+    // Top-down vantage so the whole 100Г—100 actor field fits the frustum.
     engine.camera_mut().set_position(Vec3::new(0.0, 18.0, 18.0));
     engine.camera_mut().look_at(Vec3::ZERO);
 
@@ -199,7 +200,7 @@ fn main() {
                 match hit {
                     Some(id) => {
                         let (nx, nz, part) = decode_pick(id);
-                        println!("pick({}, {}) = Some({id}) → node ({nx},{nz}), part '{part}'", cursor.0, cursor.1);
+                        println!("pick({}, {}) = Some({id}) в†’ node ({nx},{nz}), part '{part}'", cursor.0, cursor.1);
                     }
                     None => println!("pick({}, {}) = None (background)", cursor.0, cursor.1),
                 }
@@ -221,8 +222,8 @@ fn main() {
             Event::WindowEvent { event: WindowEvent::CloseRequested, .. } => elwt.exit(),
             Event::AboutToWait => {
                 // Animation = per-part transform rebuilt over time. The content hash of the scene
-                // changes because transforms move → the static path bumps its version automatically.
-                // We do NOT sync every frame: hashing 60000 instances + 6× ~960KB upload is the
+                // changes because transforms move в†’ the static path bumps its version automatically.
+                // We do NOT sync every frame: hashing 60000 instances + 6Г— ~960KB upload is the
                 // "extremely slow" report. Render keeps drawing the last synced buffers each frame.
                 let now = start.elapsed().as_secs_f32();
                 if dirty || (now - last_sync_time) >= sync_period {

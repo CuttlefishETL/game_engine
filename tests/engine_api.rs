@@ -8,7 +8,7 @@ fn quad_scene(mesh_handle: Handle, mat_handle: Handle, id: u32, scale: f32) -> R
     RenderScene {
         version: 1,
         instances: vec![RenderInstance {
-            instance_id: id,
+            instance_id: id, instance_version: 1,
             mesh_handle,
             transform: Mat4::from_scale(Vec3::splat(scale)),
             material: MaterialRef { handle: mat_handle, override_: None },

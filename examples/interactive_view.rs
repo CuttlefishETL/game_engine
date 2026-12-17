@@ -1,11 +1,11 @@
-//! Interactive windowed example: real on-screen render + click-to-pick.
+﻿//! Interactive windowed example: real on-screen render + click-to-pick.
 //!
 //! Run with:
 //!     cargo run --example interactive_view
 //!
-//! A window opens with a 100×100 grid of cubes (nodes of a lattice in the X/Z plane,
+//! A window opens with a 100Г—100 grid of cubes (nodes of a lattice in the X/Z plane,
 //! centered at origin, spacing 1.0, node scale 0.35). Arrow keys yaw/pitch the whole grid
-//! (version bump → resync). Click anywhere: the console prints the picked instance id
+//! (version bump в†’ resync). Click anywhere: the console prints the picked instance id
 //! (1..=10000, or None for cleared background). Overlapping cubes resolve via the real
 //! depth/stencil path, so a click reports the front-most cube per pixel.
 
@@ -23,7 +23,7 @@ use winit::{
 fn cube_raw_1() -> RawMesh {
     // Robust "square" vertex layout: 5 verts (center + 4 corners) and a triangle FAN (4
     // triangles). Even if the backend mysteriously drops one triangle of every quad, the
-    // remaining 3 of 4 still fill a solid square on screen — so what the user sees is
+    // remaining 3 of 4 still fill a solid square on screen вЂ” so what the user sees is
     // unambiguous: square = draw path + indices + raster OK; the dropped-tri mystery (if
     // any) is diagnosed separately instead of blocking the whole render from being visible.
     let c = |p: [f32; 3]| Vertex { position: p, normal: [0.0, 0.0, 1.0], tex_coord: [0.0, 0.0], joints: [0; 4], weights: [0.0; 4] };
@@ -73,8 +73,8 @@ fn make_scene_1(mesh: Handle, red: Handle) -> RenderScene {
         version: 1,
         instances: vec![
             // ONE square: fan quad (5 verts, 12 idx = 4 tris) centered at origin, no extra scale
-            // (half extent 2.2 world units; visible half-height at dist 22/fov45 ≈ 9.1 → ~quarter screen).
-            RenderInstance { instance_id: 1, mesh_handle: mesh, transform: Mat4::from_translation(Vec3::new(0.0, 0.0, -2.0)) * Mat4::from_scale(Vec3::splat(4.0)), material: MaterialRef { handle: red, override_: None }, skinning: None, color: [1.0, 0.15, 0.15, 1.0], visible: true },
+            // (half extent 2.2 world units; visible half-height at dist 22/fov45 в‰€ 9.1 в†’ ~quarter screen).
+            RenderInstance { instance_id: 1, instance_version: 1, mesh_handle: mesh, transform: Mat4::from_translation(Vec3::new(0.0, 0.0, -2.0)) * Mat4::from_scale(Vec3::splat(4.0)), material: MaterialRef { handle: red, override_: None }, skinning: None, color: [1.0, 0.15, 0.15, 1.0], visible: true },
         ],
     }
 }
@@ -94,8 +94,9 @@ fn make_scene(mesh: Handle, red: Handle, yaw: f32, pitch: f32, version: u64) -> 
             let pz = (z as f32) * GRID_SPACING - GRID_HALF;
             let row_t = z as f32 / (GRID_N - 1) as f32;
             instances.push(RenderInstance {
-                // 1..=10000, never 0 → every node is pickable.
+                // 1..=10000, never 0 в†’ every node is pickable.
                 instance_id: (z * GRID_N + x) as u32 + 1,
+                instance_version: 1,
                 mesh_handle: mesh,
                 transform: Mat4::from_translation(Vec3::new(px, 0.0, pz)) * rot,
                 material: MaterialRef { handle: red, override_: None },
@@ -135,7 +136,7 @@ fn main() {
      let mut cursor = (400u32, 300u32);
     let mut yaw: f32 = 0.6;
     let mut pitch: f32 = 0.5;
-    // Grid 100×100 spans ±49.5 in X/Z; raise the camera so the whole lattice fits the frustum.
+    // Grid 100Г—100 spans В±49.5 in X/Z; raise the camera so the whole lattice fits the frustum.
     let _dist: f32 = 22.0;
     let _center = Vec3::ZERO;
 
@@ -144,11 +145,11 @@ fn main() {
     let mut scene = make_scene(mesh, red, yaw, pitch, ver);
 
     engine.sync_render_scene(&scene).expect("sync scene");
-    // Top-down vantage over the whole 100×100 grid (0..99 nodes, spacing 1.0).
+    // Top-down vantage over the whole 100Г—100 grid (0..99 nodes, spacing 1.0).
     engine.camera_mut().set_position(Vec3::new(0.0, 95.0, 95.0));
     engine.camera_mut().look_at(Vec3::ZERO);
 
-    println!("Window open: 100×100 cube grid (X/Z plane, spacing 1.0, node scale 0.35). Arrow keys yaw/pitch the grid (version bump → resync). Left-click prints pick lines; Escape closes.");
+    println!("Window open: 100Г—100 cube grid (X/Z plane, spacing 1.0, node scale 0.35). Arrow keys yaw/pitch the grid (version bump в†’ resync). Left-click prints pick lines; Escape closes.");
 
   
     let diag_counter = std::sync::Arc::new(std::sync::atomic::AtomicU64::new(0));

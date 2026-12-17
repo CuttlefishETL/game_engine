@@ -1,17 +1,17 @@
-//! Interactive windowed example (variant 3): 1 000×1 000 ground tiles + 100×100 multi-part
-//! animated actors in ONE RenderScene / ONE engine — deliberately the known-stress config.
+﻿//! Interactive windowed example (variant 3): 1 000Г—1 000 ground tiles + 100Г—100 multi-part
+//! animated actors in ONE RenderScene / ONE engine вЂ” deliberately the known-stress config.
 //!
 //! Run with:
 //!     cargo run --release --example interactive_view-2
 //!
 //! Ground = flat XZ quads (NOT 3D boxes), 1 000 000 tiles, 10 tile kinds by `(tx+tz)%10`
 //! (10 genuinely different quad sizes), per-instance colour. Actors = the variant-2 humans
-//! (6 rigid meshes each, pivot-animation, no skinning) placed at tile centres of a 100×100
-//! sub-grid (spacing 10). Everything is one `RenderScene` → one static instance manager, so
+//! (6 rigid meshes each, pivot-animation, no skinning) placed at tile centres of a 100Г—100
+//! sub-grid (spacing 10). Everything is one `RenderScene` в†’ one static instance manager, so
 //! the animated actors bump the whole-scene content version every sync and the 1M ground
 //! tiles get re-hashed and re-uploaded too. This is the "find out when it fails" build:
 //! expect ~102 MB instance-buffer write + 1.06M-instance hash per sync at ~45 Hz and see
-//! what the adapter does. TRACE_GPU=1 shows the 16 groups (10× ground 100k + 6× actors 10k).
+//! what the adapter does. TRACE_GPU=1 shows the 16 groups (10Г— ground 100k + 6Г— actors 10k).
 //!
 //! Arrow keys yaw/pitch the actors; left-click decodes pick (tile vs actor+part); Escape closes.
 
@@ -29,9 +29,9 @@ use winit::{
     window::WindowBuilder,
 };
 
-const GROUND_N: usize = 1000;      // tiles per side → 1 000 000 tiles
+const GROUND_N: usize = 1000;      // tiles per side в†’ 1 000 000 tiles
 const TILE_KINDS: usize = 10;      // distinct tile meshes (sizes 0.92..1.10)
-const ACTORS_N: usize = 100;       // actors per side → 10 000 actors
+const ACTORS_N: usize = 100;       // actors per side в†’ 10 000 actors
 const SPACING: f32 = 10.0;         // actor spacing (= tile size), actors sit on tile centres
 const K: usize = 6;                // parts per actor: torso, head, arm_l, arm_r, leg_l, leg_r
 /// Re-sync cadence for animated content. At 1M + 60k instances the full content hash +
@@ -147,7 +147,7 @@ fn make_ground_scene(
     version: u64,
     instances: &mut Vec<RenderInstance>,
 ) -> RenderScene {
-    // Ground batch: version 1 FOREVER — sync_render_ground early-returns on stable version, so the
+    // Ground batch: version 1 FOREVER вЂ” sync_render_ground early-returns on stable version, so the
     // 1M tiles are hashed + uploaded ONCE at startup and never re-touched while the ground sits
     // still. Reuse the allocation across calls (only the first call matters in this example).
     instances.clear();
@@ -155,7 +155,7 @@ fn make_ground_scene(
         for tx in 0..GROUND_N {
             let kind = (tx + tz) % TILE_KINDS;
             instances.push(RenderInstance {
-                instance_id: (tz * GROUND_N + tx) as u32 + 1, // 1..=1_000_000, never 0 → pickable
+                instance_id: (tz * GROUND_N + tx) as u32 + 1, instance_version: 1, // 1..=1_000_000, never 0 в†’ pickable
                 mesh_handle: tile_meshes[kind],
                 transform: Mat4::from_translation(Vec3::new(tx as f32 - 499.5, 0.0, tz as f32 - 499.5)),
                 material: MaterialRef { handle: mat, override_: None },
@@ -177,17 +177,18 @@ fn make_actors_scene(
     version: u64,
     instances: &mut Vec<RenderInstance>,
 ) -> RenderScene {
-    // Actors batch (skinning: None → actors static manager, its own version gate). Animation
-    // bumps `version` every throttled sync → only this 60k list is re-hashed/re-uploaded.
+    // Actors batch (skinning: None в†’ actors static manager, its own version gate). Animation
+    // bumps `version` every throttled sync в†’ only this 60k list is re-hashed/re-uploaded.
     instances.clear();
     for z in 0..ACTORS_N {
         for x in 0..ACTORS_N {
             let phase = node_phase(x, z);
-            let base_id = 1_000_000u32 + ((z * ACTORS_N + x) * K) as u32; // +part → 1_000_001..=1_060_000
+            let base_id = 1_000_000u32 + ((z * ACTORS_N + x) * K) as u32; // +part в†’ 1_000_001..=1_060_000
             for which in 0..K {
                 let (_name, _pivot, _offset, _scale, color) = part_spec(which);
                 instances.push(RenderInstance {
                     instance_id: base_id + which as u32 + 1,
+                    instance_version: version,
                     mesh_handle: actor_meshes[which],
                     transform: actor_transform(x, z, yaw, pitch, time, phase, which),
                     material: MaterialRef { handle: mat, override_: None },
@@ -224,7 +225,7 @@ fn main() {
     let event_loop = EventLoop::new().expect("event loop");
     let window = Arc::new(
         WindowBuilder::new()
-            .with_title("game_engine: 1M tiles + 100×100 actors (stress) — arrows yaw/pitch, click picks tile/actor")
+            .with_title("game_engine: 1M tiles + 100Г—100 actors (stress) вЂ” arrows yaw/pitch, click picks tile/actor")
             .with_inner_size(winit::dpi::LogicalSize::new(800.0, 600.0))
             .build(&event_loop).expect("build window"),
     );
@@ -257,9 +258,9 @@ fn main() {
     let mut cursor = (400u32, 300u32);
     let mut yaw: f32 = 0.6;
     let mut pitch: f32 = 0.5;
-    // Camera orbit state (example-side; camera.rs untouched — public set_position + look_at).
+    // Camera orbit state (example-side; camera.rs untouched вЂ” public set_position + look_at).
     let mut cam_az: f32 = 0.0;      // bearing around Y (orbit left/right: J/L)
-    let mut cam_el: f32 = 0.7854;   // elevation ~45° (orbit up/down: U/O, clamped)
+    let mut cam_el: f32 = 0.7854;   // elevation ~45В° (orbit up/down: U/O, clamped)
     let mut cam_r: f32 = 990.0;     // distance (forward/back already W/S via process_keyboard)
     let start = std::time::Instant::now();
     let mut ground_buf: Vec<RenderInstance> = Vec::with_capacity(GROUND_N * GROUND_N);
@@ -268,8 +269,8 @@ fn main() {
     let mut last_sync_time = 0.0f32; // throttled actors-sync clock (see SYNC_HZ)
     let sync_period = 1.0 / SYNC_HZ;
 
-    // Closer top-down-ish orbit: r≈990 at 45° → eye ≈ (0,700,700); the ±499.5 field fills
-    // most of the frustum instead of one invisible pixel-per-tile at r≈1450. W/S/A/D/Q/Z move
+    // Closer top-down-ish orbit: rв‰€990 at 45В° в†’ eye в‰€ (0,700,700); the В±499.5 field fills
+    // most of the frustum instead of one invisible pixel-per-tile at rв‰€1450. W/S/A/D/Q/Z move
     // the eye; J/L orbit the bearing, U/O tilt elevation; arrows keep yaw/pitching the ACTORS.
     engine.camera_mut().set_position(orbit_pos(cam_az, cam_el, cam_r));
     engine.camera_mut().look_at(Vec3::ZERO);
@@ -285,8 +286,8 @@ fn main() {
     last_sync_time = start.elapsed().as_secs_f32();
 
     println!(
-        "Window open: {}×{} tiles ({}) + {}×{}×{} actor instances ({}) = {} total. \
-         Camera: W/S forward/back · A/D strafe · Q/Z up/down · J/L orbit left/right · U/O tilt up/down. \
+        "Window open: {}Г—{} tiles ({}) + {}Г—{}Г—{} actor instances ({}) = {} total. \
+         Camera: W/S forward/back В· A/D strafe В· Q/Z up/down В· J/L orbit left/right В· U/O tilt up/down. \
          Arrows yaw/pitch the ACTORS; click decodes tile/actor; Escape closes. TRACE_GPU=1 shows 16 groups.",
         GROUND_N, GROUND_N, GROUND_N * GROUND_N, ACTORS_N, ACTORS_N, K, ACTORS_N * ACTORS_N * K,
         GROUND_N * GROUND_N + ACTORS_N * ACTORS_N * K,
@@ -304,7 +305,7 @@ fn main() {
             Event::WindowEvent { event: WindowEvent::MouseInput { button: MouseButton::Left, state: ElementState::Pressed, .. }, .. } => {
                 let hit = engine.pick(cursor.0, cursor.1);
                 match hit {
-                    Some(id) => println!("pick({}, {}) = Some({id}) → {}", cursor.0, cursor.1, decode_pick(id)),
+                    Some(id) => println!("pick({}, {}) = Some({id}) в†’ {}", cursor.0, cursor.1, decode_pick(id)),
                     None => println!("pick({}, {}) = None (background)", cursor.0, cursor.1),
                 }
             }
@@ -357,7 +358,7 @@ fn main() {
             Event::WindowEvent { event: WindowEvent::CloseRequested, .. } => elwt.exit(),
             Event::AboutToWait => {
                 // Phase E-lite split: actors version bumps each throttled sync (animation), ground
-                // version stays 1 forever → ground manager early-returns (no re-hash, no upload);
+                // version stays 1 forever в†’ ground manager early-returns (no re-hash, no upload);
                 // only the 60k actors manager re-hashes + re-uploads its ~5.7 MB. This is the
                 // deliberate stress result check: 1M static tiles drawn every frame, ~0 CPU on
                 // ground; actors cost = today's smooth 60k case (+draw 16 groups, GPU-side cheap).

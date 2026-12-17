@@ -296,6 +296,7 @@ fn make_ground_scene(
             let kind = (tx + tz) % TILE_KINDS;
             instances.push(RenderInstance {
                 instance_id: (tz * GROUND_N + tx) as u32 + 1, // 1..=1_000_000, never 0 → pickable
+                instance_version: 1, // ground: version 1 forever (E-lite gate — never re-synced after first)
                 mesh_handle: tile_meshes[kind],
                 transform: Mat4::from_translation(Vec3::new(tx as f32 - 499.5, 0.0, tz as f32 - 499.5)),
                 material: MaterialRef { handle: mat, override_: None },
@@ -331,6 +332,7 @@ fn make_actors_scene(
                 let pc = part_color(kind, part_idx, role);
                 instances.push(RenderInstance {
                     instance_id: base_id + part_idx as u32 + 1,
+                    instance_version: version, // actors: bumped each throttled sync (animation/dirty)
                     mesh_handle: kind_parts[kind][part_idx],
                     transform: actor_transform(x, z, time, phase, kind, orient_k) * part_local(kind, part_idx, geo, time, phase, orient_k),
                     material: MaterialRef { handle: mat, override_: None },

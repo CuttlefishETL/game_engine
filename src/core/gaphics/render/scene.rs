@@ -12,6 +12,11 @@ pub struct RenderInstance {
     /// Уникальный id для picking. Game-side резолвит (actor.id или part.instance_id).
     pub instance_id: u32,
 
+    /// Per-instance версия (канал изменения данных, P2 группы E-diff).
+    /// 0 по умолчанию; пример/стамп поднимают только реально пересчитанным записям.
+    /// Движок сравнивает max-версию группы вместо контент-хеша всего списка.
+    pub instance_version: u64,
+
     pub mesh_handle: Handle,
     pub transform: Mat4,
 
