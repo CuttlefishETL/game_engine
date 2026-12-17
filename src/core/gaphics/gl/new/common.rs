@@ -4,6 +4,8 @@
 
 use glam::Mat4;
 
+use crate::Vertex;
+
 /// Minimal trace gate for the "what actually reaches the GPU" pass. Set TRACE_GPU=1
 /// (env var or `std::env::set_var("TRACE_GPU", "1")` in the example) for eprintln logs.
 pub fn gpu_trace_enabled() -> bool {
@@ -54,7 +56,7 @@ pub fn vertex_buffer_layout(instance: bool) -> wgpu::VertexBufferLayout<'static>
     }
     let attributes: &'static [wgpu::VertexAttribute] = Box::leak(attributes.into_boxed_slice());
     wgpu::VertexBufferLayout {
-        array_stride: if instance { 96 } else { 32 },
+        array_stride:  if instance { 96 } else { std::mem::size_of::<Vertex>() as u64 },
         step_mode: if instance { wgpu::VertexStepMode::Instance } else { wgpu::VertexStepMode::Vertex },
         attributes,
     }
