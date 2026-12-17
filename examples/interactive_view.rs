@@ -18,7 +18,7 @@ use winit::{
     window::WindowBuilder,
 };
 
-fn quad_raw() -> RawMesh {
+fn cube_raw() -> RawMesh {
     // Robust "square" vertex layout: 5 verts (center + 4 corners) and a triangle FAN (4
     // triangles). Even if the backend mysteriously drops one triangle of every quad, the
     // remaining 3 of 4 still fill a solid square on screen — so what the user sees is
@@ -75,7 +75,7 @@ fn main() {
     let mesh = arena.insert(());
     let red = arena.insert(());
 
-    engine.register_mesh(mesh, quad_raw()).expect("register mesh");
+    engine.register_mesh(mesh, cube_raw()).expect("register mesh");
     engine.register_material(red, &material("red", [1.0, 0.2, 0.2, 1.0])).expect("register red");
 
     let scene = make_scene(mesh, red);
@@ -129,4 +129,5 @@ fn main() {
         }
     });
 }
+
 

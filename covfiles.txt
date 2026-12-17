@@ -1,6 +1,0 @@
-﻿
-Name                  Length
-----                  ------
-tarpaulin-report.html 396489
-
-

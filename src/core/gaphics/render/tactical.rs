@@ -57,6 +57,8 @@ pub struct TacticalRenderEngine {
 
     camera: Camera,
     light: DirectionalLightUniform,
+    screen_tex: Texture,
+    traced_frame: std::sync::atomic::AtomicBool,
 }
 
 impl TacticalRenderEngine {
@@ -89,7 +91,7 @@ impl TacticalRenderEngine {
 
         let size = window.inner_size();
         let config = SurfaceConfiguration {
-            usage: TextureUsages::RENDER_ATTACHMENT,
+            usage: TextureUsages::RENDER_ATTACHMENT | TextureUsages::COPY_DST,
             format: surface.get_capabilities(&adapter).formats[0],
             width: size.width,
             height: size.height,
@@ -99,6 +101,7 @@ impl TacticalRenderEngine {
             desired_maximum_frame_latency: 2,
         };
         surface.configure(&device, &config);
+        let screen_tex = Self::make_screen_tex(&device, config.width, config.height, config.format);
 
         let (instance_manager, renderer, picking, camera, light) =
             Self::build_subsystems(&device, &queue, &config)?;
@@ -108,11 +111,26 @@ impl TacticalRenderEngine {
             queue,
             target: OutputTarget::Surface(surface),
             config,
+            screen_tex,
+            traced_frame: std::sync::atomic::AtomicBool::new(false),
             instance_manager,
             renderer,
             picking,
             camera,
             light,
+        })
+    }
+
+    fn make_screen_tex(device: &Device, width: u32, height: u32, format: TextureFormat) -> Texture {
+        device.create_texture(&TextureDescriptor {
+            label: Some("Screen Readback"),
+            size: wgpu::Extent3d { width, height, depth_or_array_layers: 1 },
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: TextureDimension::D2,
+            format,
+            usage: TextureUsages::RENDER_ATTACHMENT | TextureUsages::COPY_SRC | TextureUsages::COPY_DST,
+            view_formats: &[],
         })
     }
 
@@ -144,7 +162,7 @@ impl TacticalRenderEngine {
 
         let format = TextureFormat::Bgra8UnormSrgb;
         let config = SurfaceConfiguration {
-            usage: TextureUsages::RENDER_ATTACHMENT,
+            usage: TextureUsages::RENDER_ATTACHMENT | TextureUsages::COPY_DST,
             format,
             width,
             height,
@@ -155,6 +173,7 @@ impl TacticalRenderEngine {
         };
 
         let color_texture = Self::create_offscreen_texture(&device, width, height, format);
+        let screen_tex = Self::make_screen_tex(&device, width, height, format);
 
         let (instance_manager, renderer, picking, camera, light) =
             Self::build_subsystems(&device, &queue, &config)?;
@@ -164,6 +183,8 @@ impl TacticalRenderEngine {
             queue,
             target: OutputTarget::Offscreen(color_texture),
             config,
+            screen_tex,
+            traced_frame: std::sync::atomic::AtomicBool::new(false),
             instance_manager,
             renderer,
             picking,
@@ -230,18 +251,16 @@ impl RenderEngine for TacticalRenderEngine {
         self.renderer
             .update_uniforms(&self.queue, &self.camera, &self.light);
 
-        // 2. Acquire color view (and, for surfaces, the frame to present).
-        let (color_view, surface_frame) = match &self.target {
+        // 2. Acquire surface frame (present only); drawing always goes to screen_tex view.
+        let surface_frame = match &self.target {
             OutputTarget::Surface(surface) => {
                 let frame = surface.get_current_texture()?;
-                let view = frame.texture.create_view(&TextureViewDescriptor::default());
-                (view, Some(frame))
+                let _view = frame.texture.create_view(&TextureViewDescriptor::default());
+                Some(frame)
             }
-            OutputTarget::Offscreen(texture) => {
-                let view = texture.create_view(&TextureViewDescriptor::default());
-                (view, None)
-            }
+            OutputTarget::Offscreen(_) => None,
         };
+        let color_view = self.screen_tex.create_view(&TextureViewDescriptor::default());
 
         // 3. Render pass.
         let mut encoder = self
@@ -286,10 +305,16 @@ impl RenderEngine for TacticalRenderEngine {
                 .render_animated(&mut pass, &self.instance_manager, false)?;
         }
 
-        // 4. Submit.
+        // 3b. Blit screen_tex -> swapchain texture (surface path).
+        if let Some(ref frame) = surface_frame {
+            encoder.copy_texture_to_texture(
+                    wgpu::ImageCopyTexture { texture: &self.screen_tex, mip_level: 0, origin: wgpu::Origin3d::ZERO, aspect: wgpu::TextureAspect::All },
+                    wgpu::ImageCopyTexture { texture: &frame.texture, mip_level: 0, origin: wgpu::Origin3d::ZERO, aspect: wgpu::TextureAspect::All },
+                    wgpu::Extent3d { width: self.config.width, height: self.config.height, depth_or_array_layers: 1 },
+                );
+        }
+        // 4. Submit + present — surface only.
         self.queue.submit(Some(encoder.finish()));
-
-        // 5. Present — surface only.
         if let Some(frame) = surface_frame {
             frame.present();
         }
@@ -329,6 +354,9 @@ impl RenderEngine for TacticalRenderEngine {
 
         self.renderer.resize(&self.device, width, height);
         self.picking.resize(&self.device, width, height);
+        self.screen_tex = Self::make_screen_tex(&self.device, width, height, self.config.format);
+        self.config.width = width;
+        self.config.height = height;
         self.camera.set_aspect(width, height);
     }
 
@@ -380,4 +408,33 @@ impl RenderEngine for TacticalRenderEngine {
     fn register_animation(&mut self, handle: Handle, animation: Arc<RawAnimation>) {
         self.instance_manager.register_animation(handle, animation);
     }
+    fn read_pixel(&mut self, x: u32, y: u32) -> Option<[u8; 4]> {
+        if x >= self.config.width || y >= self.config.height { return None; }
+        let res = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            let buf = self.device.create_buffer(&wgpu::BufferDescriptor { label: Some("Readback 1x1"), size: 4, usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ, mapped_at_creation: false });
+            let mut enc = self.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("Readback") });
+            enc.copy_texture_to_buffer(
+                wgpu::ImageCopyTexture { texture: &self.screen_tex, mip_level: 0, origin: wgpu::Origin3d { x, y, z: 0 }, aspect: wgpu::TextureAspect::All },
+                wgpu::ImageCopyBuffer { buffer: &buf, layout: wgpu::ImageDataLayout { offset: 0, bytes_per_row: Some(4), rows_per_image: Some(1) } },
+                wgpu::Extent3d { width: 1, height: 1, depth_or_array_layers: 1 });
+            self.queue.submit(Some(enc.finish()));
+            let slice = buf.slice(..);
+            let (tx, rx) = std::sync::mpsc::channel::<bool>();
+            slice.map_async(wgpu::MapMode::Read, move |res| { let _ = tx.send(res.is_ok()); });
+            self.device.poll(wgpu::Maintain::Wait);
+            if rx.recv_timeout(std::time::Duration::from_secs(5)).ok() != Some(true) { return None; }
+            let mapped = buf.slice(..).get_mapped_range();
+            let bytes: &[u8] = &mapped;
+            let out = if bytes.len() >= 4 { Some([bytes[0], bytes[1], bytes[2], bytes[3]]) } else { None };
+            drop(mapped);
+            buf.unmap();
+            out
+        }));
+        match res {
+            Ok(v) => v,
+            Err(_) => { eprintln!("[TRACE_GPU] read_pixel panicked (map_async) -> None"); None }
+        }
+    }
 }
+
+

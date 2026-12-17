@@ -28,4 +28,9 @@ pub trait RenderEngine {
     fn register_material(&mut self, handle: Handle, raw: &RawMaterial) -> Result<()>;
     fn register_skeleton(&mut self, handle: Handle, skeleton: Arc<RawSkeleton>);
     fn register_animation(&mut self, handle: Handle, animation: Arc<RawAnimation>);
+
+    /// Read ONE texel of the last rendered frame as raw RGBA8 (headless-readback path,
+    /// used by self-analyzing pixel tests "какая точка какого цвета" + simulated clicks).
+    /// Returns None when (x,y) is outside the framebuffer.
+    fn read_pixel(&mut self, x: u32, y: u32) -> Option<[u8; 4]>;
 }
