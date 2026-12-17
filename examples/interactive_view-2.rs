@@ -132,6 +132,13 @@ fn actor_transform(node_x: usize, node_z: usize, yaw: f32, pitch: f32, time: f32
     Mat4::from_translation(Vec3::new(px, 0.0, pz)) * Mat4::from_rotation_y(yaw) * Mat4::from_rotation_x(pitch) * part_local(which, time, phase)
 }
 
+/// Camera orbit (no camera-file edit): spherical position around look-at target ZERO.
+/// az = bearing around Y, el = elevation above horizon, r = distance. Public set_position +
+/// look_at do the rest; `process_keyboard` (W/S/A/D/Q/Z) still translates the eye directly.
+fn orbit_pos(az: f32, el: f32, r: f32) -> Vec3 {
+    Vec3::new(r * el.cos() * az.sin(), r * el.sin(), r * el.cos() * az.cos())
+}
+
 fn node_phase(node_x: usize, node_z: usize) -> f32 { (node_x as f32) * 0.37 + (node_z as f32) * 0.61 }
 
 fn make_ground_scene(
@@ -250,6 +257,10 @@ fn main() {
     let mut cursor = (400u32, 300u32);
     let mut yaw: f32 = 0.6;
     let mut pitch: f32 = 0.5;
+    // Camera orbit state (example-side; camera.rs untouched — public set_position + look_at).
+    let mut cam_az: f32 = 0.0;      // bearing around Y (orbit left/right: J/L)
+    let mut cam_el: f32 = 0.7854;   // elevation ~45° (orbit up/down: U/O, clamped)
+    let mut cam_r: f32 = 990.0;     // distance (forward/back already W/S via process_keyboard)
     let start = std::time::Instant::now();
     let mut ground_buf: Vec<RenderInstance> = Vec::with_capacity(GROUND_N * GROUND_N);
     let mut actors_buf: Vec<RenderInstance> = Vec::with_capacity(ACTORS_N * ACTORS_N * K);
@@ -257,8 +268,10 @@ fn main() {
     let mut last_sync_time = 0.0f32; // throttled actors-sync clock (see SYNC_HZ)
     let sync_period = 1.0 / SYNC_HZ;
 
-    // Top-down vantage so the whole 1000×1000 field fits the frustum.
-    engine.camera_mut().set_position(Vec3::new(0.0, 1450.0, 1450.0));
+    // Closer top-down-ish orbit: r≈990 at 45° → eye ≈ (0,700,700); the ±499.5 field fills
+    // most of the frustum instead of one invisible pixel-per-tile at r≈1450. W/S/A/D/Q/Z move
+    // the eye; J/L orbit the bearing, U/O tilt elevation; arrows keep yaw/pitching the ACTORS.
+    engine.camera_mut().set_position(orbit_pos(cam_az, cam_el, cam_r));
     engine.camera_mut().look_at(Vec3::ZERO);
 
     let mut ver: u64 = 1;
@@ -272,8 +285,9 @@ fn main() {
     last_sync_time = start.elapsed().as_secs_f32();
 
     println!(
-        "Window open: {}×{} tiles ({}) + {}×{}×{} actor instances ({}) = {} instances total. \
-         Arrows yaw/pitch actors; click decodes tile/actor; Escape closes. TRACE_GPU=1 shows 16 groups.",
+        "Window open: {}×{} tiles ({}) + {}×{}×{} actor instances ({}) = {} total. \
+         Camera: W/S forward/back · A/D strafe · Q/Z up/down · J/L orbit left/right · U/O tilt up/down. \
+         Arrows yaw/pitch the ACTORS; click decodes tile/actor; Escape closes. TRACE_GPU=1 shows 16 groups.",
         GROUND_N, GROUND_N, GROUND_N * GROUND_N, ACTORS_N, ACTORS_N, K, ACTORS_N * ACTORS_N * K,
         GROUND_N * GROUND_N + ACTORS_N * ACTORS_N * K,
     );
@@ -294,14 +308,26 @@ fn main() {
             }
             Event::WindowEvent { event: WindowEvent::KeyboardInput { event: ke, .. }, .. } => {
                 if ke.state == ElementState::Pressed {
-                    let step = 0.08;
+                    let step = 5.0;
                     match ke.physical_key {
                         PhysicalKey::Code(KeyCode::Escape) => elwt.exit(),
                         PhysicalKey::Code(KeyCode::ArrowLeft)  => { yaw   -= step; dirty = true; }
                         PhysicalKey::Code(KeyCode::ArrowRight) => { yaw   += step; dirty = true; }
                         PhysicalKey::Code(KeyCode::ArrowUp)    => { pitch -= step; dirty = true; }
                         PhysicalKey::Code(KeyCode::ArrowDown)  => { pitch += step; dirty = true; }
-                        PhysicalKey::Code(key) => engine.camera_mut().process_keyboard(key, true, 0.016),
+                        // Camera (example orbit via public Camera API; W/S/A/D/Q/Z keep translating
+                        // the eye via process_keyboard). Need `pressed` so holds repeat smoothly.
+                        PhysicalKey::Code(KeyCode::KeyJ) => { cam_az += 0.09; engine.camera_mut().set_position(orbit_pos(cam_az, cam_el, cam_r)); engine.camera_mut().look_at(Vec3::ZERO); }
+                        PhysicalKey::Code(KeyCode::KeyL) => { cam_az -= 0.09; engine.camera_mut().set_position(orbit_pos(cam_az, cam_el, cam_r)); engine.camera_mut().look_at(Vec3::ZERO); }
+                        PhysicalKey::Code(KeyCode::KeyU) => { cam_el = (cam_el + 0.07).min(1.4); engine.camera_mut().set_position(orbit_pos(cam_az, cam_el, cam_r)); engine.camera_mut().look_at(Vec3::ZERO); }
+                        PhysicalKey::Code(KeyCode::KeyO) => { cam_el = (cam_el - 0.07).max(0.05); engine.camera_mut().set_position(orbit_pos(cam_az, cam_el, cam_r)); engine.camera_mut().look_at(Vec3::ZERO); }
+                        PhysicalKey::Code(KeyCode::KeyW) => { engine.camera_mut().process_keyboard(KeyCode::KeyW, true, 0.016); }
+                        PhysicalKey::Code(KeyCode::KeyS) => { engine.camera_mut().process_keyboard(KeyCode::KeyS, true, 0.016); }
+                        PhysicalKey::Code(KeyCode::KeyA) => { engine.camera_mut().process_keyboard(KeyCode::KeyA, true, 0.016); }
+                        PhysicalKey::Code(KeyCode::KeyD) => { engine.camera_mut().process_keyboard(KeyCode::KeyD, true, 0.016); }
+                        PhysicalKey::Code(KeyCode::KeyQ) => { engine.camera_mut().process_keyboard(KeyCode::KeyQ, true, 0.016); }
+                        PhysicalKey::Code(KeyCode::KeyZ) => { engine.camera_mut().process_keyboard(KeyCode::KeyZ, true, 0.016); }
+                        PhysicalKey::Code(_) => {}
                         _ => {}
                     }
                 }
