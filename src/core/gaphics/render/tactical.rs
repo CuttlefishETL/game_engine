@@ -415,7 +415,7 @@ impl RenderEngine for TacticalRenderEngine {
             let mut enc = self.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("Readback") });
             enc.copy_texture_to_buffer(
                 wgpu::ImageCopyTexture { texture: &self.screen_tex, mip_level: 0, origin: wgpu::Origin3d { x, y, z: 0 }, aspect: wgpu::TextureAspect::All },
-                wgpu::ImageCopyBuffer { buffer: &buf, layout: wgpu::ImageDataLayout { offset: 0, bytes_per_row: Some(4), rows_per_image: Some(1) } },
+                wgpu::ImageCopyBuffer { buffer: &buf, layout: wgpu::ImageDataLayout { offset: 0, bytes_per_row: None, rows_per_image: None } },
                 wgpu::Extent3d { width: 1, height: 1, depth_or_array_layers: 1 });
             self.queue.submit(Some(enc.finish()));
             let slice = buf.slice(..);
@@ -436,5 +436,4 @@ impl RenderEngine for TacticalRenderEngine {
         }
     }
 }
-
 

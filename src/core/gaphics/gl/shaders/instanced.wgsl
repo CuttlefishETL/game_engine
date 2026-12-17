@@ -4,7 +4,7 @@
 struct InstanceData {
     model_matrix: mat4x4<f32>,
     bone_offset: u32,
-    _pad1: vec3<u32>,
+    _pad1: u32,
     color: vec4<f32>,
 };
 

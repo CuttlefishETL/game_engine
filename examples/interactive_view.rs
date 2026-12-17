@@ -25,7 +25,7 @@ fn cube_raw() -> RawMesh {
     // unambiguous: square = draw path + indices + raster OK; the dropped-tri mystery (if
     // any) is diagnosed separately instead of blocking the whole render from being visible.
     let c = |p: [f32; 3]| Vertex { position: p, normal: [0.0, 0.0, 1.0], tex_coord: [0.0, 0.0], joints: [0; 4], weights: [0.0; 4] };
-    let half = 6.0f32;
+    let half = 0.1f32;
     RawMesh {
         vertices: vec![
             c([0.0, 0.0, 0.0]),                    // 0 center
@@ -59,7 +59,7 @@ fn main() {
     // GPU-trace gate: when TRACE_GPU=1 the lib prints mesh registration, scene-sync partition,
     // per draw-call (static/animated) vertex/index/instance counts and pick-buffer texel
     // readback to stderr. Run the example with `TRACE_GPU=1 cargo run --example interactive_view`.
-    let mut arena = thunderdome::Arena::<()>::new();
+    //let mut arena = thunderdome::Arena::<()>::new();
 
     let event_loop = EventLoop::new().expect("event loop");
     let window = Arc::new(
@@ -93,6 +93,8 @@ fn main() {
     let _dist: f32 = 22.0;
     let _center = Vec3::ZERO;
 
+    let diag_counter = std::sync::Arc::new(std::sync::atomic::AtomicU64::new(0));
+
     event_loop.run(move |event, elwt| {
         elwt.set_control_flow(ControlFlow::Poll);
 
@@ -121,8 +123,17 @@ fn main() {
             }
             Event::WindowEvent { event: WindowEvent::CloseRequested, .. } => elwt.exit(),
             Event::AboutToWait => {
-                let _ = engine.sync_render_scene(&scene);
-                let _ = engine.render_frame();
+                if let Err(e) = engine.sync_render_scene(&scene) {
+                    eprintln!("[ERR] sync_render_scene: {e:#}");
+                }
+                if let Err(e) = engine.render_frame() {
+                    eprintln!("[ERR] render_frame: {e:#}");
+                }
+                let n = diag_counter.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                if n % 60 == 0 {
+                    let px = engine.read_pixel(400, 300);
+                    eprintln!("[DIAG] frame={n} read_pixel(400,300)={:?}", px);
+                }
                 window.request_redraw();
             }
             _ => {}

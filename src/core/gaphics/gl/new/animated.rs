@@ -378,10 +378,9 @@ impl AnimatedRenderer {
     ) -> Result<()> {
         render_pass.set_pipeline(if is_picking { &self.picking_pipeline } else { &self.pipeline });
         render_pass.set_bind_group(0, uniform_bg, &[]);
+        render_pass.set_bind_group(1, picking_uniform_bg, &[]);   // всегда
         render_pass.set_bind_group(2, animated_manager.bone_bind_group(), &[]);
-        if is_picking {
-            render_pass.set_bind_group(1, picking_uniform_bg, &[]);
-        }
+        
         for group in animated_manager.groups().values() {
                 for (mesh_index, _material_bg) in &group.submeshes {
                     let gpu_mesh = &mesh_pool[*mesh_index];
