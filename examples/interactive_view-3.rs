@@ -202,10 +202,6 @@ fn tile_color(kind: usize) -> [f32; 4] {
     }
 }
 
-fn kind_color(kind: usize) -> [f32; 4] {
-    match kind { 0 => [0.85, 0.55, 0.45, 1.0], 1 => [0.45, 0.82, 0.55, 1.0], 2 => [0.72, 0.62, 0.30, 1.0], 3 => [0.55, 0.45, 0.85, 1.0], _ => [0.90, 0.50, 0.78, 1.0] }
-}
-
 /// Per-part colours PER RIG (the "медик халат / брюки / лицо / кисти / ботинки" split).
 /// role only affects human torso (kind 0 part 0): 0 = medic white coat, 1 = electrician blue jacket.
 fn part_color(kind: usize, part_idx: usize, role: usize) -> [f32; 4] {

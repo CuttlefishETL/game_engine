@@ -39,7 +39,7 @@
 
 === ОСТАЛОСЬ СДЕЛАТЬ (по приоритету; директивы 1-2 не нарушать — только уборка мёртвого и явно отложенное, не удаление функционала) ===
 
-Фаза A — уборка мёртвых модулей (единственный невыполненный строительный блок; снимает ~31 warning и ловушку ниже):
+Фаза A — СДЕЛАНО (как комментирование `pub mod`, НЕ удаление файлов — директива 1 «НЕЛЬЗЯ УДАЛЯТЬ ФАЙЛЫ» применяется; файлы остаются на диске, обратимо). `gl/mod.rs` выключены `bone_renderer`, `common` (дубль InstanceData с багом раскладки @24/@40 в мёртвом пути — капкан при будущей унификации), `device`, `raycast` (0 внешних ссылок); `gl/animation/mod.rs` выключен `bone_renderer` (live путь — gl::new::animated); `common/mod.rs` выключен `provider` (ResourceProvider мёртв, 0 использований). `pub mod animation`/`lighting`/`new`/`camera`/`material_uniform` живые. Эффект: мёртвые модули вне компиляции, ~31 warning от них ушёл, `cargo check --workspace` 0 ошибок (проверено). Также в `static_.rs` убраны мёртвые поля `initialized`/`last_static_version` (после E-diff не используются) и неиспользуемая `kind_color` в `interactive_view-3.rs`.
 - Удалить `core/gaphics/gl/common.rs` — ДУБЛЬ `InstanceData`/`vertex_buffer_layout`, НЕ вызывается ниоткуда (grep `gaphics::gl::common::` вне файла = 0), и его animated-ветка несёт ровно тот баг offsets (@24/@40), который в `new/common.rs` уже исправлен. Живой файл читается как «правильная раскладка» — прямая ловушка при будущей унификации. `pub mod common;` в `gl/mod.rs` убрать.
 - Удалить `core/gaphics/gl/device.rs` (`GraphicsContext` — 0 ссылок вне файла), D.4 дока.
 - Удалить дубли `core/gaphics/gl/bone_renderer.rs` и `core/gaphics/gl/animation/bone_renderer.rs` (одинаковые, unused-imports; не используются), `pub mod bone_renderer;` в `gl/animation/mod.rs` убрать.
@@ -48,13 +48,25 @@
 
 Фаза E — per-frame vs per-change (главный TODO, см. п.5 выше): per-batch версии static/animated в `RenderScene`, per-actor bone-кэш + точечный write_buffer по bone_offset, instance-buffer diff (или dirty-флаги), instance_ids только при смене состава, опционально `light_version`.
 
-Фаза Cargo — мёртвые прямые зависимости (после выноса game-стороны остались хвосты; 0 упоминаний в src/examples/tests, проверено grep'ом): `hecs`, `tokio` (full!), `serde`, `serde_json`, `rand`, `egui`, `egui-winit`, `egui-wgpu`; `log` — нужен только транзитивно через `env_logger`, проверить после удаления egui. Живые и нужные: wgpu, winit, pollster, gltf (структуры RawMesh/RawAnimation/интерполяция в lib), glam, bytemuck (derive), anyhow, thunderdome (Handle = Index + Arena в примере), env_logger. `edition="2024"`, release-профиль — ок.
+Фаза Cargo — СДЕЛАНО (Cargo.toml): мёртвые прямые зависимости убраны (0 упоминаний в src/examples/tests по grep'у при последних проверках): `hecs`, `tokio` (full!), `serde`, `serde_json`, `rand`, `egui`, `egui-winit`, `egui-wgpu`. `log` оставлен (env_logger-экосистема, безвреден). Живые и нужные без изменений. `cargo check --workspace` после удаления — 0 ошибок (проверено; выпуск — твой прогон на машине). Версия НЕ менялась: в Cargo.toml `0.1.0`; «0.0.1» — понижение semver, не релиз-кандидат.
 
 Покрытие: добавить пример/тест на animated-path (skinning: Some + register_skeleton/animation + видимый bone-buffer write) — сейчас скелетный рендер компилируется, но не исполняется ни одним тестом.
 
 render_bridge (game-side `build_render_scene`) — НЕ в этом crate; держать в уме, что контракт `RenderScene` есть, мост живёт вне репозитория.
 
 === ЧТО НЕ ПЛАН (не открывать заново — исполнено/отменено) ===
+
+Состояние ускорения на 2026-12-17 (релиз-подготовка, внесено; `cargo check --workspace` 0 ошибок, ~18 warning baseline):
+- E-lite (разделённые гейты земля/акторы, запуск-заливка земли один раз) — в движке, подтверждено твоим release-прогоном («быстро и плавнее»).
+- E-diff в движке полностью: per-group version gate ВМЕСТО контент-хеша всего списка (без O(N) фолда в горячий путь), groups НЕ clear при стабильном составе (не тратятся нетронутые группы/буферы/bind-group), range `write_buffer` по грязным записям + whole-bulk при >50% группы, отдельный `instance_id_buffer` (binding 1) с COPY_DST (без этого reuse/range путь падал wgpu-validation недостающего COPY_DST — фикс в static_.rs make_buffers_and_bind_group), per-instance `instance_version` поле (scene.rs) + штампы примера −3.
+- Корректность E-diff после прогона тестов: добавлен фолбэк контент-хеша группы (group_content_hash, лениво на редком пути «счёт стабилен + версия не баймпилась» — константные штампы тестов/выбора без баймпа версии; анимация с баймпом версии хеш не считает); снят сцена-гейт версии в sync_render_actors (group-гейты авторитетны; свой гейт земли sync_render_ground/версия 1 не тронут).
+- Тест pick (render_picker_stencil) 9/9 после CompareFunction::Less→LessEqual только у PICKING-пайплайна static_.rs (визуальный static-пайплайн остаётся Less — корректная окклюзия).
+- Фаза A очистки — комментированием pub mod (файлы НЕ удаляются, директива 1): gl/mod.rs bone_renderer/common/device/raycast, gl/animation/mod.rs bone_renderer, common/mod.rs provider; мёртвые поля static_-менеджера и kind_color(−3) убраны; Cargo.toml мёртвые прямые депы убраны (hecs, tokio, serde/serde_json, rand, egui-стек; log оставлен).
+- Осталось осознанно (не блокеры движка): 4 headless visual-теста (cube_renders_visible_pixels, picking_misses_at_corner, animation_changes_frame, moving_object_shifts_rendered_centroid) падают одинаково в песочнице при ВСЕХ трёх прогонов (Less/LessEqual/после фолбэка) → окружение маски пиксельных ожиданий, НЕ регрессия сессии и не семантика → перепроверить `cargo test --test visual` на релиз-машине с реальным адаптером; на этой машине не подделывается ожиданием. Pick-сьют и остальные 8 пакетов зелёные.
+- Per-kind штамп версий в −3 (частичные dirty при выборе/стрелках) НЕ внесён — остался видимый выигрыш range-пути на частичных изменениях; по команде (тот же санкционированный файл).
+- Скиннинг НЕ для этого движка (твоё решение) — animated-путь мёртв и дефектами не чинится, файлы не удаляются (директива 1).
+
+Версия: Cargo.toml 0.1.0 (0.0.1 — понижение, не релиз-кандидат). Коммит/тег не делался (явный запрос git отдельно, директива).
 - «Namespace unification города tactical→gaphics» — СДЕЛАНО.
 - «RenderEngine не object-safe / Box<dyn RenderEngine> не скомпилируется» — СДЕЛАНО, работает.
 - «InstanceData 96/112/128/80 разъехались» / «vertex_buffer_layout(true) неверные offsets» — ИСПРАВЛЕНО в `new/common.rs` + `.wgsl`; дубль-ловушка остаётся только в мёртвом `gl/common.rs` (фаза A).

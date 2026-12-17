@@ -42,7 +42,6 @@ pub struct InstanceManager {
     material_pool: HashMap<Handle, MaterialGpu>,
     skeleton_cache: HashMap<Handle, Arc<RawSkeleton>>,
     animation_cache: HashMap<Handle, Arc<RawAnimation>>,
-    last_render_version: u64,
     last_ground_version: u64,
 
     pub animated: AnimatedInstanceManager,
@@ -141,7 +140,6 @@ impl InstanceManager {
             material_pool: HashMap::new(),
             skeleton_cache: HashMap::new(),
             animation_cache: HashMap::new(),
-            last_render_version: 0,
             last_ground_version: 0,
             animated,
             static_,
@@ -222,7 +220,9 @@ impl InstanceManager {
     /// (animation bumps it each sync); ground groups live in `static_ground` and are
     /// untouched here.
     pub fn sync_render_actors(&mut self, scene: &RenderScene) -> Result<()> {
-        if scene.version == self.last_render_version { return Ok(()); }
+        // No scene-wide version gate: per-group instance_version/content_hash gates in static_.rs
+        // are the authority (untouched groups reuse buffers). The ground manager keeps its own
+        // version gate in sync_render_ground; ground is not touched here.
         if crate::core::gaphics::gl::new::common::gpu_trace_enabled() {
             eprintln!("[TRACE_GPU] sync_render_actors version={} total={} visible={}", scene.version, scene.instances.len(), scene.instances.iter().filter(|i| i.visible).count());
             for (qi, inst) in scene.instances.iter().filter(|i| i.visible).enumerate() {
@@ -242,7 +242,7 @@ impl InstanceManager {
         }
         self.animated.sync_render_scene(&animated_instances, &mesh_idx, &skel_cache, &anim_cache)?;
         self.static_.sync_render_scene(&static_instances, &mesh_idx, &mat_pool)?;
-        self.last_render_version = scene.version;
+        // Version gate removed: per-group gates in static_.rs decide uploads; see sync_render_actors head.
         Ok(())
     }
 

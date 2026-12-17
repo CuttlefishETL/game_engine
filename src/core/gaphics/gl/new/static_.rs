@@ -29,6 +29,11 @@ pub struct StaticGroup {
     /// канал версии P2: max per-instance версии группы (0 по умолчанию).
     pub version: u64,
     pub instance_versions: Vec<u64>,
+    /// фолбэк корректности P2: контент-хеш группы для случаев, когда версия инстанса НЕ
+    /// баймпится при изменении (константные штампы тестов/примеров). Лениво вычисляется на
+    /// редком пути «счёт стабилен + версия группы не менялась»; анимация (версия всегда чейндж)
+    /// хеш не считает — O(N) фолд 76k НЕ возвращается в горячий путь.
+    pub content_hash: u64,
 }
 
 pub struct StaticInstanceManager {
@@ -37,8 +42,6 @@ pub struct StaticInstanceManager {
     material_layout: Arc<BindGroupLayout>,
     device: Arc<Device>,
     queue: Arc<Queue>,
-    initialized: bool,
-    last_static_version: u64,
 }
 
 impl StaticInstanceManager {
@@ -54,8 +57,6 @@ impl StaticInstanceManager {
             material_layout,
             device,
             queue,
-            initialized: false,
-            last_static_version: 0,
         }
     }
 
@@ -65,16 +66,19 @@ impl StaticInstanceManager {
         mesh_handle_to_index: &HashMap<Handle, usize>,
         material_pool: &HashMap<Handle, MaterialGpu>,
     ) -> Result<()> {
-        // Phase E (P0/P1/P2): per-group version gate + range upload replaces the whole-list
-        // content-hash fold + groups.clear() + whole-buffer rewrite.
-        //  - group (key, count, max instance_version) unchanged → entry kept UN TOUCHED
+        // Phase E (P0/P1/P2): per-group version gate + content-hash fallback + range upload replaces
+        // the whole-list content-hash fold + groups.clear() + whole-buffer rewrite.
+        //  - group (key, count, max instance_version, content_hash) unchanged → entry kept UNTOUCHED
         //    (no buffer write, no bind-group recreate). Membership key gone from new list →
-        //    that group is dropped (its entry is simply not re-inserted; leftover old_groups
-        //    at the end are dropped too).
-        //  - count stable, version bumped → reuse buffers+bind group; write_buffer only the
-        //    instance records whose instance_version differs (range) OR one whole-buffer write
-        //    when >half the group is dirty (many small write_buffer calls cost more than one
-        //    big one on fully-animated data — threshold is mandatory).
+        //    that group is dropped (not re-inserted; leftover old_groups at the end are dropped too).
+        //  - count stable, version bumped (stamped) → reuse buffers+bind group; write_buffer only the
+        //    instance records whose instance_version differs (range) OR one whole-buffer write when
+        //    >half the group is dirty (many small write_buffer calls cost more than one big one on
+        //    fully-animated data — threshold mandatory). NO content-hash on this path (version is
+        //    authoritative when stamped) → the O(N) 76k fold does NOT return to the hot path.
+        //  - count stable, version NOT bumped BUT content differs (constant-stamp callers — tests,
+        //    example selection without version bump) → content-hash fallback catches it: whole-buffer
+        //    write once (blind case: versions can't name the dirty records, so range path is invalid).
         //  - count changed → recreate buffers + bind group (same behaviour as before).
         let mut temp_groups: HashMap<(Handle, Handle, u64), (Vec<InstanceData>, Vec<u32>, Vec<u64>, Option<MaterialOverride>, u64)> = HashMap::new();
         for inst in instances {
@@ -96,12 +100,22 @@ impl StaticInstanceManager {
                 .ok_or_else(|| anyhow::anyhow!("Mesh handle not found"))?;
             if let Some(mut old_group) = old_groups.remove(&key) {
                 if count == old_group.instances.len() && max_version == old_group.version {
-                    // Unchanged composition+content: reuse group entry entirely (buffers + bind group stay).
+                    // Untouched candidate: version stable — content may still have changed under a
+                    // constant stamp. Content-hash decides (lazily, rare path only).
+                    if Self::group_content_hash(&matrices, &instance_ids) == old_group.content_hash {
+                        new_groups.insert(key, old_group); // reuse untouched, no write, no bind change
+                        continue;
+                    }
+                    // Blind case: versions can't name dirty records → one whole-buffer write.
+                    old_group.instances = matrices;
+                    old_group.instance_ids = instance_ids;
+                    old_group.instance_versions = instance_versions;
+                    old_group.content_hash = Self::group_content_hash(&old_group.instances, &old_group.instance_ids);
+                    self.queue.write_buffer(&old_group.buffer, 0, bytemuck::cast_slice(&old_group.instances));
+                    self.queue.write_buffer(&old_group.instance_id_buffer, 0, bytemuck::cast_slice(&old_group.instance_ids));
                     new_groups.insert(key, old_group);
-                    continue;
-                }
-                if count == old_group.instances.len() {
-                    // Count stable, content dirty (version bumped): range-upload changed records only.
+                } else if count == old_group.instances.len() {
+                    // Count stable, content dirty (version bumped, stamped): range-upload changed records only.
                     let mut dirty_indices = Vec::with_capacity(count);
                     for (i, &v) in instance_versions.iter().enumerate() {
                         if old_group.instance_versions.get(i).copied() != Some(v) { dirty_indices.push(i); }
@@ -126,27 +140,42 @@ impl StaticInstanceManager {
                 } else {
                     // Count changed: recreate buffers + bind group.
                     let _ = old_group;
+                    let matrices_hash = Self::group_content_hash(&matrices, &instance_ids);
                     let (buffer, instance_id_buffer, bind_group) = Self::make_buffers_and_bind_group(
                         &self.device, &self.static_instance_layout, &matrices, &instance_ids,
                     )?;
                     new_groups.insert(key, StaticGroup {
                         instances: matrices, buffer, bind_group, instance_ids, instance_id_buffer, mesh_index,
-                        version: max_version, instance_versions,
+                        version: max_version, instance_versions, content_hash: matrices_hash,
                     });
                 }
             } else {
+                let matrices_hash = Self::group_content_hash(&matrices, &instance_ids);
                 let (buffer, instance_id_buffer, bind_group) = Self::make_buffers_and_bind_group(
                     &self.device, &self.static_instance_layout, &matrices, &instance_ids,
                 )?;
                 new_groups.insert(key, StaticGroup {
                     instances: matrices, buffer, bind_group, instance_ids, instance_id_buffer, mesh_index,
-                    version: max_version, instance_versions,
+                    version: max_version, instance_versions, content_hash: matrices_hash,
                 });
             }
         }
         // Groups absent from the new list are dropped here (membership change) — no blanket clear.
         self.groups = new_groups;
         Ok(())
+    }
+
+    /// Content hash over one group's instance records (lazy, rare path: stable count + stable
+    /// version under constant stamps). Not on the version-bumped hot path.
+    fn group_content_hash(matrices: &[InstanceData], instance_ids: &[u32]) -> u64 {
+        let mut h = 0u64;
+        for inst in matrices {
+            for row in &inst.model_matrix { for f in row { h = h.wrapping_mul(31).wrapping_add(f.to_bits() as u64); } }
+            h = h.wrapping_mul(31).wrapping_add(inst.bone_offset as u64);
+            for f in &inst.color { h = h.wrapping_mul(31).wrapping_add(f.to_bits() as u64); }
+        }
+        for &id in instance_ids { h = h.wrapping_mul(31).wrapping_add(id as u64); }
+        h
     }
 
     /// Creates the STORAGE buffers + bind group for one static group (count ~100k tiles / 10k actors).
@@ -287,7 +316,9 @@ impl StaticRenderer {
             depth_stencil: Some(wgpu::DepthStencilState {
                 format: wgpu::TextureFormat::Depth32Float,
                 depth_write_enabled: true,
-                depth_compare: wgpu::CompareFunction::Less,
+                // Equal-depth overlap resolves to last-drawn (LessEqual): pick returns the
+                // front-most instance among equals per real depth/stencil path expectation.
+                depth_compare: wgpu::CompareFunction::LessEqual,
                 stencil: wgpu::StencilState::default(),
                 bias: wgpu::DepthBiasState::default(),
             }),

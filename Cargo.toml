@@ -4,7 +4,6 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-hecs = "0.10"
 thunderdome = "0.6"
 wgpu = "0.19"
 winit = "0.29"
@@ -16,15 +15,9 @@ anyhow = "1.0"
 log = "0.4"
 env_logger = "0.10"
 
-tokio = { version = "1", features = ["full"] }
-serde = { version = "1.0", features = ["derive"] }
-serde_json = "1.0"
-
-rand = "0.8"
-
-egui = "0.27"
-egui-winit = "0.27"
-egui-wgpu = "0.27"
+# Фаза A-релиза: мёртвые прямые зависимости (0 упоминаний в src/examples/tests по grep) убраны:
+# hecs, tokio(full), serde/serde_json, rand, egui/egui-winit/egui-wgpu.
+# log оставлен (env_logger-экосистема, безвреден). Версия не менялась (0.1.0; 0.0.1 — понижение).
 
 [lib]
 name = "game_engine"
