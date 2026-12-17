@@ -80,7 +80,14 @@ impl Camera {
         self.pitch = dir.y.clamp(-1.0, 1.0).asin();
         self.yaw = dir.z.atan2(dir.x);
     }
-    
+
+    pub fn set_position(&mut self, position: glam::Vec3) {
+        self.position = position;
+    }
+
+    pub fn position(&self) -> glam::Vec3 {
+        self.position
+    }
 }
 #[cfg(test)]
 mod tests {

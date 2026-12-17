@@ -34,17 +34,19 @@ fn material(name: &str, color: [f32; 4]) -> RawMaterial {
     RawMaterial { name: name.into(), base_color_factor: color, metallic_factor: 0.0, roughness_factor: 0.5, emissive_factor: [0.0; 3], double_sided: true }
 }
 
-fn make_scene(mesh: Handle, red: Handle, green: Handle, blue: Handle) -> RenderScene {
+fn make_scene(mesh: Handle, red: Handle, green: Handle, blue: Handle, cyan: Handle) -> RenderScene {
     RenderScene {
         version: 1,
         instances: vec![
-            // Back quad: medium size, centered, drawn first (id 1). Visible red "canvas".
-            RenderInstance { instance_id: 1, mesh_handle: mesh, transform: Mat4::from_scale(Vec3::splat(1.4)), material: MaterialRef { handle: red, override_: None }, skinning: None, color: [1.0, 0.15, 0.15, 1.0], visible: true },
-            // Front quad: smaller, pulled 0.5 units toward camera so depth-LESS wins over the back
-            // quad → a visible green square in the middle of the red one (id 2).
-            RenderInstance { instance_id: 2, mesh_handle: mesh, transform: Mat4::from_translation(Vec3::new(0.0, 0.0, -0.5)) * Mat4::from_scale(Vec3::splat(0.7)), material: MaterialRef { handle: green, override_: None }, skinning: None, color: [0.15, 1.0, 0.25, 1.0], visible: true },
-            // Blue quad further right and nearer the camera (id 3) — clearly separate from the red.
-            RenderInstance { instance_id: 3, mesh_handle: mesh, transform: Mat4::from_translation(Vec3::new(1.6, 0.0, -0.3)) * Mat4::from_scale(Vec3::splat(0.7)), material: MaterialRef { handle: blue, override_: None }, skinning: None, color: [0.15, 0.35, 1.0, 1.0], visible: true },
+            // Big red back quad covering the center area, drawn first (id 1).
+            RenderInstance { instance_id: 1, mesh_handle: mesh, transform: Mat4::from_scale(Vec3::splat(6.0)), material: MaterialRef { handle: red, override_: None }, skinning: None, color: [1.0, 0.15, 0.15, 1.0], visible: true },
+            // Green front quad, clearly in front (z -1.8), big inset over the red (id 2).
+            RenderInstance { instance_id: 2, mesh_handle: mesh, transform: Mat4::from_translation(Vec3::new(0.0, 0.0, -1.8)) * Mat4::from_scale(Vec3::splat(3.6)), material: MaterialRef { handle: green, override_: None }, skinning: None, color: [0.15, 1.0, 0.25, 1.0], visible: true },
+            // Blue quad right and nearer (id 3) — separate big square.
+            RenderInstance { instance_id: 3, mesh_handle: mesh, transform: Mat4::from_translation(Vec3::new(3.6, 0.0, -1.0)) * Mat4::from_scale(Vec3::splat(2.8)), material: MaterialRef { handle: blue, override_: None }, skinning: None, color: [0.15, 0.35, 1.0, 1.0], visible: true },
+            // Cyan center marker, nearest (z -2.2), smallest — "always hit" center dot so a
+            // click exactly at screen center always resolves an id (id 4).
+            RenderInstance { instance_id: 4, mesh_handle: mesh, transform: Mat4::from_translation(Vec3::new(0.0, 0.0, -2.2)) * Mat4::from_scale(Vec3::splat(1.0)), material: MaterialRef { handle: cyan, override_: None }, skinning: None, color: [0.1, 0.9, 1.0, 1.0], visible: true },
         ],
     }
 }
@@ -67,21 +69,37 @@ fn main() {
     let red = arena.insert(());
     let green = arena.insert(());
     let blue = arena.insert(());
+    let cyan = arena.insert(());
 
     engine.register_mesh(mesh, quad_raw()).expect("register mesh");
     engine.register_material(red, &material("red", [1.0, 0.2, 0.2, 1.0])).expect("register red");
     engine.register_material(green, &material("green", [0.2, 1.0, 0.3, 1.0])).expect("register green");
     engine.register_material(blue, &material("blue", [0.2, 0.4, 1.0, 1.0])).expect("register blue");
+    engine.register_material(cyan, &material("cyan", [0.1, 0.9, 1.0, 1.0])).expect("register cyan");
 
-    let scene = make_scene(mesh, red, green, blue);
+    let scene = make_scene(mesh, red, green, blue, cyan);
     engine.sync_render_scene(&scene).expect("sync scene");
-    engine.camera_mut().look_at(Vec3::ZERO);
 
-    println!("Window open. Click a quad -> console prints Some(1|2|3); background -> None.");
-    println!("Center = small FRONT (green, id 2); corners = big BACK (red, id 1); right = blue (id 3).");
-    println!("Arrows/WASD move camera; Escape closes.");
+    // Initialize orbit: eye at distance 22 looking at center, yaw/pitch synced to camera state
+    // so arrow keys start from the same pose the window first renders (no jump).
+    let mut update_orbit = |engine: &mut TacticalRenderEngine| {
+        let cp = pitch.clamp(-1.4, 1.4);
+        let fwd = Vec3::new(cp.cos() * yaw.cos(), cp.sin(), cp.cos() * yaw.sin());
+        let eye = center - fwd * dist;
+        engine.camera_mut().set_position(eye);
+        engine.camera_mut().look_at(center);
+    };
+    update_orbit(&mut engine);
+
+    println!("Window open. Click a quad -> console prints Some(1|2|3|4); background -> None.");
+    println!("Center cyan dot = id 4; green front square = id 2; red big back = id 1; right blue = id 3.");
+    println!("Arrows orbit around center; WASD translates; Escape closes. dist=22 so quads ~half-screen.");
 
     let mut cursor = (400u32, 300u32);
+    let mut yaw: f32 = -0.1;
+    let mut pitch: f32 = 0.2;
+    let _dist: f32 = 22.0;
+    let _center = Vec3::ZERO;
 
     event_loop.run(move |event, elwt| {
         elwt.set_control_flow(ControlFlow::Poll);
@@ -96,8 +114,14 @@ fn main() {
             }
             Event::WindowEvent { event: WindowEvent::KeyboardInput { event: ke, .. }, .. } => {
                 if ke.state == ElementState::Pressed {
+                    let step = 0.08;
                     match ke.physical_key {
                         PhysicalKey::Code(KeyCode::Escape) => elwt.exit(),
+                        PhysicalKey::Code(KeyCode::ArrowLeft) => { yaw -= step; update_orbit(&mut engine); }
+                        PhysicalKey::Code(KeyCode::ArrowRight) => { yaw += step; update_orbit(&mut engine); }
+                        PhysicalKey::Code(KeyCode::ArrowUp) => { pitch += step; update_orbit(&mut engine); }
+                        PhysicalKey::Code(KeyCode::ArrowDown) => { pitch -= step; update_orbit(&mut engine); }
+                        PhysicalKey::Code(KeyCode::KeyQ) => { /* zoom out handled by dist change below */ }
                         PhysicalKey::Code(key) => engine.camera_mut().process_keyboard(key, true, 0.016),
                         _ => {}
                     }

@@ -223,36 +223,117 @@ help: use `let _ = ...` to ignore the resulting value
 365 |         let _ = self.instance_manager.register_material(handle, raw);
     |         +++++++
 
-warning: unused `Result` that must be used
-   --> examples\interactive_view.rs:86:5
+warning: variable does not need to be mutable
+  --> examples\interactive_view.rs:89:9
+   |
+89 |     let mut update_orbit = |engine: &mut TacticalRenderEngine| {
+   |         ----^^^^^^^^^^^^
+   |         |
+   |         help: remove this `mut`
+   |
+   = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: value captured by `yaw` is never read
+   --> examples\interactive_view.rs:113:68
     |
- 86 | /     event_loop.run(move |event, elwt| {
- 87 | |         elwt.set_control_flow(ControlFlow::Poll);
- 88 | |
- 89 | |         match event {
+113 |                         PhysicalKey::Code(KeyCode::ArrowLeft) => { yaw -= step; update_orbit(&mut engine); }
+    |                                                                    ^^^
+    |
+    = help: did you mean to capture by reference instead?
+    = note: `#[warn(unused_assignments)]` (part of `#[warn(unused)]`) on by default
+
+warning: value assigned to `yaw` is never read
+   --> examples\interactive_view.rs:113:68
+    |
+113 |                         PhysicalKey::Code(KeyCode::ArrowLeft) => { yaw -= step; update_orbit(&mut engine); }
+    |                                                                    ^^^^^^^^^^^
+    |
+    = help: maybe it is overwritten before being read?
+
+warning: value assigned to `yaw` is never read
+   --> examples\interactive_view.rs:114:69
+    |
+114 |                         PhysicalKey::Code(KeyCode::ArrowRight) => { yaw += step; update_orbit(&mut engine); }
+    |                                                                     ^^^^^^^^^^^
+    |
+    = help: maybe it is overwritten before being read?
+
+warning: value captured by `pitch` is never read
+   --> examples\interactive_view.rs:115:66
+    |
+115 |                         PhysicalKey::Code(KeyCode::ArrowUp) => { pitch += step; update_orbit(&mut engine); }
+    |                                                                  ^^^^^
+    |
+    = help: did you mean to capture by reference instead?
+
+warning: value assigned to `pitch` is never read
+   --> examples\interactive_view.rs:115:66
+    |
+115 |                         PhysicalKey::Code(KeyCode::ArrowUp) => { pitch += step; update_orbit(&mut engine); }
+    |                                                                  ^^^^^^^^^^^^^
+    |
+    = help: maybe it is overwritten before being read?
+
+warning: value assigned to `pitch` is never read
+   --> examples\interactive_view.rs:116:68
+    |
+116 |                         PhysicalKey::Code(KeyCode::ArrowDown) => { pitch -= step; update_orbit(&mut engine); }
+    |                                                                    ^^^^^^^^^^^^^
+    |
+    = help: maybe it is overwritten before being read?
+
+warning: unused `Result` that must be used
+   --> examples\interactive_view.rs:97:5
+    |
+ 97 | /     event_loop.run(move |event, elwt| {
+ 98 | |         elwt.set_control_flow(ControlFlow::Poll);
+ 99 | |
+100 | |         match event {
 ...   |
-114 | |     });
+131 | |     });
     | |______^
     |
     = note: this `Result` may be an `Err` variant, which should be handled
     = note: `#[warn(unused_must_use)]` (part of `#[warn(unused)]`) on by default
 help: use `let _ = ...` to ignore the resulting value
     |
- 86 |     let _ = event_loop.run(move |event, elwt| {
+ 97 |     let _ = event_loop.run(move |event, elwt| {
     |     +++++++
 
 Window open. Click a quad -> console prints Some(1|2|3); background -> None.
 Center = small FRONT (green, id 2); corners = big BACK (red, id 1); right = blue (id 3).
 Arrows/WASD move camera; Escape closes.
-pick(401, 332) = Some(1)
-pick(495, 310) = None
-pick(385, 407) = None
-pick(322, 308) = None
-pick(390, 238) = None
-pick(394, 317) = Some(1)
-pick(404, 303) = Some(2)
-pick(447, 300) = None
-pick(465, 308) = Some(3)
-pick(477, 315) = None
-pick(478, 307) = Some(3)
-pick(257, 374) = None
+pick(446, 173) = None
+pick(318, 209) = None
+pick(313, 293) = None
+pick(407, 388) = Some(1)
+pick(549, 326) = Some(3)
+pick(502, 344) = Some(3)
+pick(529, 338) = Some(3)
+pick(547, 332) = Some(3)
+pick(551, 331) = Some(3)
+pick(552, 328) = Some(3)
+pick(552, 327) = Some(3)
+pick(429, 324) = Some(2)
+pick(429, 324) = Some(2)
+pick(462, 244) = None
+pick(462, 244) = None
+pick(462, 244) = None
+pick(201, 215) = None
+pick(217, 504) = None
+pick(432, 515) = None
+pick(386, 406) = Some(1)
+pick(529, 338) = Some(3)
+pick(402, 299) = Some(2)
+pick(402, 296) = Some(2)
+pick(391, 434) = None
+pick(401, 478) = None
+pick(403, 511) = None
+pick(401, 516) = None
+pick(390, 438) = None
+pick(390, 463) = None
+pick(392, 489) = None
+pick(537, 358) = None
+pick(548, 377) = None
+pick(548, 408) = None
+pick(553, 439) = None

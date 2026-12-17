@@ -1,4 +1,4 @@
-use anyhow::Result;
+﻿use anyhow::Result;
 use std::collections::HashMap;
 use std::sync::Arc;
 use wgpu::util::DeviceExt;
@@ -29,13 +29,13 @@ pub struct AnimatedInstanceManager {
     pub groups: HashMap<(Handle, u64), AnimatedGroup>,
     bone_buffer: Buffer,
     bone_bind_group: BindGroup,
-    bone_layout: Arc<BindGroupLayout>,        // изменено
-    instance_layout: Arc<BindGroupLayout>,    // изменено
-    material_layout: Arc<BindGroupLayout>,    // изменено
+    bone_layout: Arc<BindGroupLayout>,        // РёР·РјРµРЅРµРЅРѕ
+    instance_layout: Arc<BindGroupLayout>,    // РёР·РјРµРЅРµРЅРѕ
+    material_layout: Arc<BindGroupLayout>,    // РёР·РјРµРЅРµРЅРѕ
     animation_evaluator: AnimationEvaluator,
     total_bone_matrices_count: usize,
     skin_mode: SkinMode,
-    /// E-lite: стабильные bone-слоты между sync-вызовами (ключ skeleton,clip,time-bits → (offset, матрицы)).
+    /// E-lite: СЃС‚Р°Р±РёР»СЊРЅС‹Рµ bone-СЃР»РѕС‚С‹ РјРµР¶РґСѓ sync-РІС‹Р·РѕРІР°РјРё (РєР»СЋС‡ skeleton,clip,time-bits в†’ (offset, РјР°С‚СЂРёС†С‹)).
     bone_cache: HashMap<(Handle, Handle, u32), (usize, Vec<[f32; 16]>)>,
     bone_flat: Vec<[f32; 16]>,
     bone_dirty: bool,
@@ -47,9 +47,9 @@ impl AnimatedInstanceManager {
     pub fn new(
         device: Arc<Device>,
         queue: Arc<Queue>,
-        bone_layout: Arc<BindGroupLayout>,        // изменён тип
-        instance_layout: Arc<BindGroupLayout>,    // изменён тип
-        material_layout: Arc<BindGroupLayout>,    // изменён тип
+        bone_layout: Arc<BindGroupLayout>,        // РёР·РјРµРЅС‘РЅ С‚РёРї
+        instance_layout: Arc<BindGroupLayout>,    // РёР·РјРµРЅС‘РЅ С‚РёРї
+        material_layout: Arc<BindGroupLayout>,    // РёР·РјРµРЅС‘РЅ С‚РёРї
     ) -> Self {
         let dummy_buffer = device.create_buffer(&BufferDescriptor {
             label: Some("Dummy Bone Buffer"),
@@ -308,13 +308,13 @@ impl AnimatedRenderer {
             }),
             primitive: wgpu::PrimitiveState {
                 topology: wgpu::PrimitiveTopology::TriangleList,
-                cull_mode: Some(wgpu::Face::Back),
+                cull_mode: None,
                 ..Default::default()
             },
             depth_stencil: Some(wgpu::DepthStencilState {
                 format: wgpu::TextureFormat::Depth32Float,
                 depth_write_enabled: true,
-                depth_compare: wgpu::CompareFunction::Less,
+                depth_compare: wgpu::CompareFunction::LessEqual,
                 stencil: wgpu::StencilState::default(),
                 bias: wgpu::DepthBiasState::default(),
             }),
@@ -356,7 +356,7 @@ impl AnimatedRenderer {
             depth_stencil: Some(wgpu::DepthStencilState {
                 format: wgpu::TextureFormat::Depth32Float,
                 depth_write_enabled: true,
-                depth_compare: wgpu::CompareFunction::Less,
+                depth_compare: wgpu::CompareFunction::LessEqual,
                 stencil: wgpu::StencilState::default(),
                 bias: wgpu::DepthBiasState::default(),
             }),
