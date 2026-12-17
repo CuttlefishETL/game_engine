@@ -1,5 +1,7 @@
 use anyhow::Result;
 use std::collections::HashMap;
+use std::collections::hash_map::DefaultHasher;
+use std::hash::{Hash, Hasher};
 use std::sync::Arc;
 use wgpu::util::DeviceExt;
 use wgpu::{
@@ -58,7 +60,16 @@ impl StaticInstanceManager {
         mesh_handle_to_index: &HashMap<Handle, usize>,
         material_pool: &HashMap<Handle, MaterialGpu>,
     ) -> Result<()> {
-        let current_version = instances.iter().fold(0u64, |acc, i| acc.wrapping_add(i.instance_id as u64));
+        // Хеш содержимого: id, меш, материал, матрица и цвет каждого инстанса.
+        let current_version = instances.iter().fold(0u64, |acc, i| {
+            let mut h = DefaultHasher::new();
+            i.instance_id.hash(&mut h);
+            i.mesh_handle.hash(&mut h);
+            i.material.handle.hash(&mut h);
+            for f in i.transform.to_cols_array() { f.to_bits().hash(&mut h); }
+            for f in i.color { f.to_bits().hash(&mut h); }
+            acc.wrapping_mul(31).wrapping_add(h.finish())
+        });
         if current_version != self.last_static_version || !self.initialized {
             self.initialized = true;
             self.last_static_version = current_version;
@@ -103,8 +114,6 @@ impl StaticInstanceManager {
     }
 
     fn material_override_hash(override_mat: &Option<MaterialOverride>) -> u64 {
-        use std::collections::hash_map::DefaultHasher;
-        use std::hash::{Hash, Hasher};
         let mut hasher = DefaultHasher::new();
         if let Some(ov) = override_mat {
             ov.base_color_factor.map(|c| c.iter().fold(0, |a, &b| a ^ (b.to_bits() as u64))).hash(&mut hasher);
@@ -171,8 +180,8 @@ impl StaticRenderer {
             },
             depth_stencil: Some(wgpu::DepthStencilState {
                 format: wgpu::TextureFormat::Depth32Float,
-                depth_write_enabled: false,
-                depth_compare: wgpu::CompareFunction::Always,
+                depth_write_enabled: true,
+                depth_compare: wgpu::CompareFunction::Less,
                 stencil: wgpu::StencilState::default(),
                 bias: wgpu::DepthBiasState::default(),
             }),
@@ -213,8 +222,8 @@ impl StaticRenderer {
             },
             depth_stencil: Some(wgpu::DepthStencilState {
                 format: wgpu::TextureFormat::Depth32Float,
-                depth_write_enabled: false,
-                depth_compare: wgpu::CompareFunction::Always,
+                depth_write_enabled: true,
+                depth_compare: wgpu::CompareFunction::Less,
                 stencil: wgpu::StencilState::default(),
                 bias: wgpu::DepthBiasState::default(),
             }),
@@ -250,4 +259,3 @@ impl StaticRenderer {
         Ok(())
     }
 }
-

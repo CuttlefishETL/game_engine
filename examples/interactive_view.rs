@@ -18,7 +18,7 @@ use winit::{
     window::WindowBuilder,
 };
 
-fn cube_raw() -> RawMesh {
+fn cube_raw_1() -> RawMesh {
     // Robust "square" vertex layout: 5 verts (center + 4 corners) and a triangle FAN (4
     // triangles). Even if the backend mysteriously drops one triangle of every quad, the
     // remaining 3 of 4 still fill a solid square on screen — so what the user sees is
@@ -39,17 +39,60 @@ fn cube_raw() -> RawMesh {
     }
 }
 
+fn cube_raw() -> RawMesh {
+    let v = |p: [f32; 3], n: [f32; 3]| Vertex {
+        position: p, normal: n, tex_coord: [0.0, 0.0], joints: [0; 4], weights: [0.0; 4],
+    };
+    let h = 0.5f32;
+    let faces: [([f32; 3], [[f32; 3]; 4]); 6] = [
+        ([0., 0., 1.],  [[-h,-h, h],[ h,-h, h],[ h, h, h],[-h, h, h]]),
+        ([0., 0., -1.], [[ h,-h,-h],[-h,-h,-h],[-h, h,-h],[ h, h,-h]]),
+        ([1., 0., 0.],  [[ h,-h, h],[ h,-h,-h],[ h, h,-h],[ h, h, h]]),
+        ([-1., 0., 0.], [[-h,-h,-h],[-h,-h, h],[-h, h, h],[-h, h,-h]]),
+        ([0., 1., 0.],  [[-h, h, h],[ h, h, h],[ h, h,-h],[-h, h,-h]]),
+        ([0., -1., 0.], [[-h,-h,-h],[ h,-h,-h],[ h,-h, h],[-h,-h, h]]),
+    ];
+    let mut vertices = Vec::with_capacity(24);
+    let mut indices: Vec<u32> = Vec::with_capacity(36);
+    for (n, corners) in faces {
+        let base = vertices.len() as u32;
+        for c in corners { vertices.push(v(c, n)); }
+        indices.extend_from_slice(&[base, base + 1, base + 2, base, base + 2, base + 3]);
+    }
+    RawMesh { vertices, indices, material_ids: vec![] }
+}
+
 fn material(name: &str, color: [f32; 4]) -> RawMaterial {
     RawMaterial { name: name.into(), base_color_factor: color, metallic_factor: 0.0, roughness_factor: 0.5, emissive_factor: [0.0; 3], double_sided: true }
 }
 
-fn make_scene(mesh: Handle, red: Handle) -> RenderScene {
+fn make_scene_1(mesh: Handle, red: Handle) -> RenderScene {
     RenderScene {
         version: 1,
         instances: vec![
             // ONE square: fan quad (5 verts, 12 idx = 4 tris) centered at origin, no extra scale
             // (half extent 2.2 world units; visible half-height at dist 22/fov45 ≈ 9.1 → ~quarter screen).
             RenderInstance { instance_id: 1, mesh_handle: mesh, transform: Mat4::from_translation(Vec3::new(0.0, 0.0, -2.0)) * Mat4::from_scale(Vec3::splat(4.0)), material: MaterialRef { handle: red, override_: None }, skinning: None, color: [1.0, 0.15, 0.15, 1.0], visible: true },
+        ],
+    }
+}
+
+fn make_scene(mesh: Handle, red: Handle, yaw: f32, pitch: f32, version: u64) -> RenderScene {
+    RenderScene {
+        version: version as _,
+        instances: vec![
+            RenderInstance {
+                instance_id: 1,
+                mesh_handle: mesh,
+                transform: Mat4::from_translation(Vec3::new(0.0, 0.0, -2.0))
+                    * Mat4::from_rotation_y(yaw)
+                    * Mat4::from_rotation_x(pitch)
+                    * Mat4::from_scale(Vec3::splat(3.0)),
+                material: MaterialRef { handle: red, override_: None },
+                skinning: None,
+                color: [1.0, 0.15, 0.15, 1.0],
+                visible: true,
+            },
         ],
     }
 }
@@ -78,7 +121,18 @@ fn main() {
     engine.register_mesh(mesh, cube_raw()).expect("register mesh");
     engine.register_material(red, &material("red", [1.0, 0.2, 0.2, 1.0])).expect("register red");
 
-    let scene = make_scene(mesh, red);
+     let mut cursor = (400u32, 300u32);
+    let mut yaw: f32 = 0.6;
+    let mut pitch: f32 = 0.5;
+    let _dist: f32 = 22.0;
+    let _center = Vec3::ZERO;
+
+
+    let mut ver: u64 = 1;
+    let mut dirty = false;
+    let mut scene = make_scene(mesh, red, yaw, pitch, ver);
+
+
     engine.sync_render_scene(&scene).expect("sync scene");
     // DIAG: camera exactly like the headless-passing test (default eye 0,2,15 + look_at ZERO),
     // no set_position / no orbit. If the window is still green-only with this, the only
@@ -87,12 +141,7 @@ fn main() {
 
     println!("Window open (diag: quad scale4 z-2, camera default 0,2,15 look_at ZERO, trace on, depth Always). Left-click prints pick lines; Escape closes.");
 
-    let mut cursor = (400u32, 300u32);
-    let mut yaw: f32 = -0.1;
-    let mut pitch: f32 = 0.2;
-    let _dist: f32 = 22.0;
-    let _center = Vec3::ZERO;
-
+  
     let diag_counter = std::sync::Arc::new(std::sync::atomic::AtomicU64::new(0));
 
     event_loop.run(move |event, elwt| {
@@ -108,13 +157,22 @@ fn main() {
             }
             Event::WindowEvent { event: WindowEvent::KeyboardInput { event: ke, .. }, .. } => {
                 if ke.state == ElementState::Pressed {
-                    let step = 15.0;
+                    let step = 1.0;
                     match ke.physical_key {
                         PhysicalKey::Code(KeyCode::Escape) => elwt.exit(),
+                        
+                        /*
                         PhysicalKey::Code(KeyCode::ArrowLeft) => {}
                         PhysicalKey::Code(KeyCode::ArrowRight) => {}
                         PhysicalKey::Code(KeyCode::ArrowUp) => {}
                         PhysicalKey::Code(KeyCode::ArrowDown) => {}
+ */
+                        PhysicalKey::Code(KeyCode::ArrowLeft)  => { yaw   -= step; dirty = true; }
+                        PhysicalKey::Code(KeyCode::ArrowRight) => { yaw   += step; dirty = true; }
+                        PhysicalKey::Code(KeyCode::ArrowUp)    => { pitch -= step; dirty = true; }
+                        PhysicalKey::Code(KeyCode::ArrowDown)  => { pitch += step; dirty = true; }
+
+
                         PhysicalKey::Code(KeyCode::KeyQ) => { /* zoom out handled by dist change below */ }
                         PhysicalKey::Code(key) => engine.camera_mut().process_keyboard(key, true, 0.016),
                         _ => {}
@@ -123,8 +181,13 @@ fn main() {
             }
             Event::WindowEvent { event: WindowEvent::CloseRequested, .. } => elwt.exit(),
             Event::AboutToWait => {
-                if let Err(e) = engine.sync_render_scene(&scene) {
-                    eprintln!("[ERR] sync_render_scene: {e:#}");
+                if dirty {
+                    ver += 1;
+                    scene = make_scene(mesh, red, yaw, pitch, ver);
+                    dirty = false;
+                    if let Err(e) = engine.sync_render_scene(&scene) {
+                        eprintln!("[ERR] sync_render_scene: {e:#}");
+                    }
                 }
                 if let Err(e) = engine.render_frame() {
                     eprintln!("[ERR] render_frame: {e:#}");
