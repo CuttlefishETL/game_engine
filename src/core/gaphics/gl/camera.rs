@@ -82,3 +82,79 @@ impl Camera {
     }
     
 }
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn cam() -> Camera { Camera::new(1.0) }
+
+    #[test]
+    fn new_defaults_position_and_aspect() {
+        let c = Camera::new(2.0);
+        assert_eq!(c.position, Vec3::new(0.0, 2.0, 15.0));
+    }
+
+    #[test]
+    fn view_matrix_is_rh_look_at() {
+        let mut c = cam();
+        c.look_at(Vec3::ZERO);
+        let vm = c.view_matrix();
+        assert!(vm.w_axis.w.abs() < 1e-6 || vm.w_axis.w == 1.0);
+    }
+
+    #[test]
+    fn projection_matrix_default_fov_near_far() {
+        let c = cam();
+        let p = c.projection_matrix();
+        assert!(p.w_axis.w.abs() < 1e-6);
+        assert!(p.z_axis.z < 0.0); // perspective far/near negative scale
+    }
+
+    #[test]
+    fn process_keyboard_w_moves_forward_when_pressed() {
+        let mut c = cam();
+        let before = c.position;
+        c.process_keyboard(winit::keyboard::KeyCode::KeyW, true, 1.0);
+        assert_ne!(c.position, before);
+    }
+
+    #[test]
+    fn process_keyboard_ignored_when_not_pressed() {
+        let mut c = cam();
+        let before = c.position;
+        c.process_keyboard(winit::keyboard::KeyCode::KeyW, false, 1.0);
+        assert_eq!(c.position, before);
+    }
+
+    #[test]
+    fn process_mouse_changes_yaw_and_pitch_when_captured() {
+        let mut c = cam();
+        c.process_mouse(0.5, 0.3, true);
+        assert!(c.yaw.abs() > 0.0);
+    }
+
+    #[test]
+    fn process_mouse_ignored_when_not_captured() {
+        let mut c = cam();
+        let (y0, p0) = (c.yaw, c.pitch);
+        c.process_mouse(0.5, 0.3, false);
+        assert_eq!(c.yaw, y0);
+        assert_eq!(c.pitch, p0);
+    }
+
+    #[test]
+    fn mouse_wheel_clamps_speed() {
+        let mut c = cam();
+        c.process_mouse_wheel(100.0);
+        assert!(c.speed <= 20.0);
+        c.process_mouse_wheel(-1000.0);
+        assert!(c.speed >= 1.0);
+    }
+
+    #[test]
+    fn set_aspect_updates_ratio() {
+        let mut c = cam();
+        c.set_aspect(16, 9);
+        assert!((c.aspect - 16.0 / 9.0).abs() < 1e-6);
+    }
+}

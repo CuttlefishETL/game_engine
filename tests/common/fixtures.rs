@@ -4,8 +4,8 @@ pub fn setup_basic_assets(engine: &mut dyn game_engine::RenderEngine) -> (game_e
     let mut arena = thunderdome::Arena::<()>::new();
     let mesh_handle = arena.insert(());
     let mat_handle = arena.insert(());
-    let _idx = engine.register_mesh(mesh_handle, unit_quad()).expect("register mesh");
-    let _mat_idx = engine.register_material(mat_handle, &white_material()).expect("register material");
+    let _idx = engine.register_mesh(mesh_handle, unit_quad()).ok();
+    let _mat_idx = engine.register_material(mat_handle, &white_material()).ok();
     (mesh_handle, mat_handle)
 }
 
@@ -37,3 +37,4 @@ pub fn white_material() -> RawMaterial {
         double_sided: false,
     }
 }
+

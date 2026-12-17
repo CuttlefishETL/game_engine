@@ -1,0 +1,358 @@
+﻿[2m2026-12-17T04:25:59.555890Z[0m [32m INFO[0m [2mcargo_tarpaulin::config[0m[2m:[0m Creating config
+[2m2026-12-17T04:26:21.347940Z[0m [32m INFO[0m [2mcargo_tarpaulin[0m[2m:[0m Running Tarpaulin
+[2m2026-12-17T04:26:21.347966Z[0m [32m INFO[0m [2mcargo_tarpaulin[0m[2m:[0m Building project
+[2m2026-12-17T04:26:21.398012Z[0m [32m INFO[0m [2mcargo_tarpaulin::cargo[0m[2m:[0m Cleaning project
+[2m2026-12-17T04:26:23.238371Z[0m [32m INFO[0m [2mcargo_tarpaulin::cargo::config_file[0m[2m:[0m Using RUSTC_WRAPPER for local-package coverage
+cargo :    Compiling proc-macro2 v1.0.107
+строка:4 знак:1
++ cargo tarpaulin --workspace --all-targets --out Html --output-dir cov ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (   Compiling proc-macro2 v1.0.107:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling windows-link v0.2.1
+   Compiling cfg-if v1.0.5
+   Compiling bitflags v2.13.2
+   Compiling zerocopy v0.8.66
+   Compiling smallvec v1.16.6
+   Compiling stable_deref_trait v1.2.1
+   Compiling cfg_aliases v0.1.1
+   Compiling version_check v0.9.5
+   Compiling log v0.4.35
+   Compiling windows-sys v0.61.2
+   Compiling once_cell v1.21.4
+   Compiling autocfg v1.5.2
+   Compiling parking_lot_core v0.9.12
+   Compiling winapi v0.3.9
+   Compiling syn v1.0.109
+   Compiling windows_x86_64_msvc v0.52.6
+   Compiling khronos_api v3.1.0
+   Compiling scopeguard v1.2.0
+   Compiling lock_api v0.4.14
+   Compiling litemap v0.8.3
+   Compiling ahash v0.8.17
+   Compiling utf_types v1.0.0
+   Compiling thiserror v1.0.69
+   Compiling writeable v0.6.4
+   Compiling num-traits v0.2.19
+   Compiling utf8_iter v1.1.0
+   Compiling parking_lot v0.12.5
+   Compiling icu_properties_data v2.4.0
+   Compiling xml-rs v0.8.29
+   Compiling icu_normalizer_data v2.4.0
+   Compiling windows-targets v0.52.6
+   Compiling syn v3.0.10
+   Compiling syn v2.0.119
+   Compiling libloading v0.8.9
+   Compiling memchr v2.8.4
+   Compiling gl_generator v0.14.0
+   Compiling libc v0.2.191
+   Compiling simd-adler32 v0.3.10
+   Compiling allocator-api2 v0.2.22
+   Compiling windows-core v0.52.0
+   Compiling unicode-width v0.1.14
+   Compiling crc32fast v1.5.6
+   Compiling windows_x86_64_msvc v0.48.5
+   Compiling glutin_wgl_sys v0.5.0
+   Compiling ash v0.37.3+1.3.251
+   Compiling raw-window-handle v0.6.2
+   Compiling winapi-util v0.1.11
+   Compiling bit-vec v0.6.3
+   Compiling termcolor v1.4.1
+   Compiling khronos-egl v6.0.0
+   Compiling hashbrown v0.17.2
+   Compiling adler2 v2.0.1
+   Compiling serde_core v1.0.230
+   Compiling ttf-parser v0.25.1
+   Compiling equivalent v1.0.3
+   Compiling indexmap v2.15.0
+   Compiling codespan-reporting v0.11.1
+   Compiling bit-set v0.5.3
+   Compiling windows v0.52.0
+   Compiling com_macros_support v0.6.0
+   Compiling libloading v0.7.4
+   Compiling hashbrown v0.14.5
+   Compiling synstructure v0.14.0
+   Compiling gpu-alloc-types v0.3.1
+   Compiling spirv v0.3.0+sdk-1.3.268.0
+   Compiling gpu-descriptor-types v0.1.2
+   Compiling wgpu-hal v0.19.5
+   Compiling hexf-parse v0.2.1
+   Compiling ab_glyph_rasterizer v0.1.10
+   Compiling widestring v1.2.1
+   Compiling presser v0.3.1
+   Compiling rustc-hash v1.1.0
+   Compiling unicode-xid v0.2.6
+   Compiling owned_ttf_parser v0.25.3
+   Compiling zmij v1.0.23
+   Compiling thiserror-impl v1.0.69
+   Compiling gpu-descriptor v0.2.4
+   Compiling ab_glyph v0.2.33
+   Compiling gpu-alloc v0.6.2
+   Compiling d3d12 v0.19.0
+   Compiling miniz_oxide v0.9.1
+   Compiling wgpu-types v0.19.2
+   Compiling wgpu-core v0.19.4
+   Compiling profiling v1.0.18
+   Compiling nohash-hasher v0.2.0
+   Compiling renderdoc-sys v1.1.0
+   Compiling arrayvec v0.7.9
+   Compiling glow v0.13.1
+   Compiling range-alloc v0.1.5
+   Compiling serde_json v1.0.157
+   Compiling percent-encoding v2.3.2
+   Compiling serde v1.0.230
+   Compiling form_urlencoded v1.2.3
+   Compiling flate2 v1.1.11
+   Compiling windows-targets v0.48.5
+   Compiling miniz_oxide v0.8.9
+   Compiling fdeflate v0.3.7
+   Compiling aho-corasick v1.1.5
+   Compiling naga v0.19.2
+   Compiling winit v0.29.15
+   Compiling wgpu v0.19.4
+   Compiling gpu-allocator v0.25.0
+   Compiling getrandom v0.2.17
+   Compiling inflections v1.1.1
+   Compiling com_macros v0.6.0
+   Compiling itoa v1.0.19
+   Compiling zune-core v0.5.5
+   Compiling error-code v3.4.0
+   Compiling regex-syntax v0.8.12
+   Compiling pxfm v0.2.2
+   Compiling clipboard-win v5.5.0
+   Compiling zune-jpeg v0.5.15
+   Compiling zerofrom-derive v0.1.8
+   Compiling yoke-derive v0.8.4
+   Compiling zerovec-derive v0.11.7
+   Compiling displaydoc v0.2.7
+   Compiling bytemuck_derive v1.12.1
+   Compiling com v0.6.0
+   Compiling serde_derive v1.0.230
+   Compiling hassle-rs v0.11.0
+   Compiling moxcms v0.8.2
+   Compiling regex-automata v0.4.19
+   Compiling gltf-derive v1.4.1
+   Compiling bytemuck v1.25.2
+   Compiling rand_core v0.6.4
+   Compiling zerofrom v0.1.8
+   Compiling png v0.18.1
+   Compiling yoke v0.8.4
+   Compiling emath v0.27.2
+   Compiling ecolor v0.27.2
+   Compiling zerovec v0.11.9
+   Compiling zerotrie v0.2.5
+   Compiling epaint v0.27.2
+   Compiling windows-sys v0.48.0
+   Compiling ppv-lite86 v0.2.21
+   Compiling tinystr v0.8.5
+   Compiling potential_utf v0.1.6
+   Compiling icu_locale_core v2.4.0
+   Compiling icu_collections v2.4.0
+   Compiling static_assertions v1.1.0
+   Compiling egui v0.27.2
+   Compiling cursor-icon v1.2.0
+   Compiling smol_str v0.2.2
+   Compiling rustc-hash v2.1.5
+   Compiling anyhow v1.0.105
+   Compiling icu_provider v2.4.0
+   Compiling icu_properties v2.4.0
+   Compiling icu_normalizer v2.4.0
+   Compiling litrs v1.1.0
+   Compiling byteorder-lite v0.1.0
+   Compiling unicode-segmentation v1.14.0
+   Compiling web-time v0.2.4
+   Compiling idna_adapter v1.2.2
+   Compiling idna v1.1.0
+   Compiling document-features v0.2.12
+   Compiling gltf-json v1.4.1
+   Compiling image v0.25.10
+   Compiling type-map v0.5.1
+   Compiling url v2.5.9
+   Compiling rand_chacha v0.3.1
+   Compiling webbrowser v0.8.15
+   Compiling regex v1.13.2
+   Compiling arboard v3.7.0
+   Compiling tokio-macros v2.7.2
+   Compiling is-terminal v0.4.17
+   Compiling mio v1.2.6
+   Compiling socket2 v0.6.7
+   Compiling spin v0.9.9
+   Compiling bytes v1.12.2
+   Compiling urlencoding v2.1.3
+   Compiling base64 v0.13.1
+   Compiling pin-project-lite v0.2.19
+   Compiling humantime v2.4.0
+   Compiling lazy_static v1.5.1
+   Compiling game_engine v0.1.0 (P:\rust\game\WGPU\game_engine)
+   Compiling byteorder v1.5.1
+   Compiling tokio v1.54.2
+   Compiling env_logger v0.10.2
+   Compiling gltf v1.4.1
+   Compiling hecs v0.10.5
+   Compiling egui-winit v0.27.2
+   Compiling rand v0.8.8
+   Compiling thunderdome v0.6.1
+   Compiling pollster v0.3.0
+   Compiling glam v0.25.0
+   Compiling egui-wgpu v0.27.2
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 51s
+[2m2026-12-17T04:28:14.771088Z[0m [32m INFO[0m [2mcargo_tarpaulin::process_handling[0m[2m:[0m running P:\rust\game\WGPU\game_engine\target\debug\examples\_c1_runtime_gate-68286152e64ddff0.exe
+[2m2026-12-17T04:28:14.771307Z[0m [32m INFO[0m [2mcargo_tarpaulin::process_handling[0m[2m:[0m Setting LLVM_PROFILE_FILE
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+[2m2026-12-17T04:28:14.880908Z[0m [32m INFO[0m [2mcargo_tarpaulin::statemachine::instrumented[0m[2m:[0m For binary: target\debug\examples\_c1_runtime_gate-68286152e64ddff0.exe
+[2m2026-12-17T04:28:14.880935Z[0m [32m INFO[0m [2mcargo_tarpaulin::statemachine::instrumented[0m[2m:[0m Generated: target\tarpaulin\profraws\_c1_runtime_gate-68286152e64ddff0.exe_18405357848023691915_0-25700.profraw
+[2m2026-12-17T04:28:14.880947Z[0m [32m INFO[0m [2mcargo_tarpaulin::statemachine::instrumented[0m[2m:[0m Merging coverage reports
+[2m2026-12-17T04:28:14.881105Z[0m [32m INFO[0m [2mcargo_tarpaulin::statemachine::instrumented[0m[2m:[0m Mapping coverage data to source
+[2m2026-12-17T04:28:14.886790Z[0m [32m INFO[0m [2mcargo_tarpaulin::process_handling[0m[2m:[0m running P:\rust\game\WGPU\game_engine\target\debug\examples\minimal-a42d3eb03ed1e421.exe
+[2m2026-12-17T04:28:14.887015Z[0m [32m INFO[0m [2mcargo_tarpaulin::process_handling[0m[2m:[0m Setting LLVM_PROFILE_FILE
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+[2m2026-12-17T04:28:14.995368Z[0m [32m INFO[0m [2mcargo_tarpaulin::statemachine::instrumented[0m[2m:[0m For binary: target\debug\examples\minimal-a42d3eb03ed1e421.exe
+[2m2026-12-17T04:28:14.995447Z[0m [32m INFO[0m [2mcargo_tarpaulin::statemachine::instrumented[0m[2m:[0m Generated: target\tarpaulin\profraws\minimal-a42d3eb03ed1e421.exe_18405456804070191755_0-14932.profraw
+[2m2026-12-17T04:28:14.995467Z[0m [32m INFO[0m [2mcargo_tarpaulin::statemachine::instrumented[0m[2m:[0m Merging coverage reports
+[2m2026-12-17T04:28:14.996079Z[0m [32m INFO[0m [2mcargo_tarpaulin::statemachine::instrumented[0m[2m:[0m Mapping coverage data to source
+[2m2026-12-17T04:28:15.002038Z[0m [32m INFO[0m [2mcargo_tarpaulin::process_handling[0m[2m:[0m running P:\rust\game\WGPU\game_engine\target\debug\deps\animated_sync-99894c7368cf8d9e.exe
+[2m2026-12-17T04:28:15.002284Z[0m [32m INFO[0m [2mcargo_tarpaulin::process_handling[0m[2m:[0m Setting LLVM_PROFILE_FILE
+
+running 1 test
+test empty_animated_scene_compiles ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.68s
+
+[2m2026-12-17T04:28:17.988792Z[0m [32m INFO[0m [2mcargo_tarpaulin::statemachine::instrumented[0m[2m:[0m For binary: target\debug\deps\animated_sync-99894c7368cf8d9e.exe
+[2m2026-12-17T04:28:17.988822Z[0m [32m INFO[0m [2mcargo_tarpaulin::statemachine::instrumented[0m[2m:[0m Generated: target\tarpaulin\profraws\animated_sync-99894c7368cf8d9e.exe_6788540310187126601_0-30596.profraw
+[2m2026-12-17T04:28:17.988834Z[0m [32m INFO[0m [2mcargo_tarpaulin::statemachine::instrumented[0m[2m:[0m Merging coverage reports
+[2m2026-12-17T04:28:17.989241Z[0m [32m INFO[0m [2mcargo_tarpaulin::statemachine::instrumented[0m[2m:[0m Mapping coverage data to source
+[2m2026-12-17T04:28:18.045188Z[0m [32m INFO[0m [2mcargo_tarpaulin::process_handling[0m[2m:[0m running P:\rust\game\WGPU\game_engine\target\debug\deps\smoke-ea8657aeeb32ccf6.exe
+[2m2026-12-17T04:28:18.045424Z[0m [32m INFO[0m [2mcargo_tarpaulin::process_handling[0m[2m:[0m Setting LLVM_PROFILE_FILE
+
+running 1 test
+test empty_scene_render_frame_ok ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.05s
+
+[2m2026-12-17T04:28:25.427320Z[0m [32m INFO[0m [2mcargo_tarpaulin::statemachine::instrumented[0m[2m:[0m For binary: target\debug\deps\smoke-ea8657aeeb32ccf6.exe
+[2m2026-12-17T04:28:25.427361Z[0m [32m INFO[0m [2mcargo_tarpaulin::statemachine::instrumented[0m[2m:[0m Generated: target\tarpaulin\profraws\smoke-ea8657aeeb32ccf6.exe_9216985192186638550_0-5504.profraw
+[2m2026-12-17T04:28:25.427370Z[0m [32m INFO[0m [2mcargo_tarpaulin::statemachine::instrumented[0m[2m:[0m Merging coverage reports
+[2m2026-12-17T04:28:25.427784Z[0m [32m INFO[0m [2mcargo_tarpaulin::statemachine::instrumented[0m[2m:[0m Mapping coverage data to source
+[2m2026-12-17T04:28:25.472399Z[0m [32m INFO[0m [2mcargo_tarpaulin::process_handling[0m[2m:[0m running P:\rust\game\WGPU\game_engine\target\debug\deps\static_sync-94d361c835c503f9.exe
+[2m2026-12-17T04:28:25.472618Z[0m [32m INFO[0m [2mcargo_tarpaulin::process_handling[0m[2m:[0m Setting LLVM_PROFILE_FILE
+
+running 1 test
+test one_static_instance_renders_and_picks ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.47s
+
+[2m2026-12-17T04:28:29.861154Z[0m [32m INFO[0m [2mcargo_tarpaulin::statemachine::instrumented[0m[2m:[0m For binary: target\debug\deps\static_sync-94d361c835c503f9.exe
+[2m2026-12-17T04:28:29.861206Z[0m [32m INFO[0m [2mcargo_tarpaulin::statemachine::instrumented[0m[2m:[0m Generated: target\tarpaulin\profraws\static_sync-94d361c835c503f9.exe_12467647185651267592_0-21404.profraw
+[2m2026-12-17T04:28:29.861221Z[0m [32m INFO[0m [2mcargo_tarpaulin::statemachine::instrumented[0m[2m:[0m Merging coverage reports
+[2m2026-12-17T04:28:29.861931Z[0m [32m INFO[0m [2mcargo_tarpaulin::statemachine::instrumented[0m[2m:[0m Mapping coverage data to source
+[2m2026-12-17T04:28:29.911851Z[0m [32m INFO[0m [2mcargo_tarpaulin::process_handling[0m[2m:[0m running P:\rust\game\WGPU\game_engine\target\debug\deps\engine_api-3e66ea553edd97d6.exe
+[2m2026-12-17T04:28:29.912101Z[0m [32m INFO[0m [2mcargo_tarpaulin::process_handling[0m[2m:[0m Setting LLVM_PROFILE_FILE
+
+running 3 tests
+test light_skin_camera_size_roundtrip ... ok
+test registration_and_duplicate_handle_indices ... ok
+test pick_resync_resize_empty_no_panic ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.81s
+
+[2m2026-12-17T04:28:35.077042Z[0m [32m INFO[0m [2mcargo_tarpaulin::statemachine::instrumented[0m[2m:[0m For binary: target\debug\deps\engine_api-3e66ea553edd97d6.exe
+[2m2026-12-17T04:28:35.077095Z[0m [32m INFO[0m [2mcargo_tarpaulin::statemachine::instrumented[0m[2m:[0m Generated: target\tarpaulin\profraws\engine_api-3e66ea553edd97d6.exe_13142282978601643109_0-24656.profraw
+[2m2026-12-17T04:28:35.077106Z[0m [32m INFO[0m [2mcargo_tarpaulin::statemachine::instrumented[0m[2m:[0m Merging coverage reports
+[2m2026-12-17T04:28:35.078019Z[0m [32m INFO[0m [2mcargo_tarpaulin::statemachine::instrumented[0m[2m:[0m Mapping coverage data to source
+[2m2026-12-17T04:28:35.154604Z[0m [32m INFO[0m [2mcargo_tarpaulin::process_handling[0m[2m:[0m running P:\rust\game\WGPU\game_engine\target\debug\deps\render_picker_stencil-ef0b56f2a2a896b8.exe
+[2m2026-12-17T04:28:35.155109Z[0m [32m INFO[0m [2mcargo_tarpaulin::process_handling[0m[2m:[0m Setting LLVM_PROFILE_FILE
+
+running 6 tests
+test pick_out_of_bounds_returns_none ... ok
+test pick_returns_registered_instance_id ... ok
+test resize_recreates_depth_stencil_and_pick_still_works ... ok
+test render_frame_does_not_panic_with_empty_scene ... ok
+test skinned_instance_renders_and_picks ... ok
+test pick_front_instance_wins_depth_test ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.00s
+
+[2m2026-12-17T04:28:46.199477Z[0m [32m INFO[0m [2mcargo_tarpaulin::statemachine::instrumented[0m[2m:[0m For binary: target\debug\deps\render_picker_stencil-ef0b56f2a2a896b8.exe
+[2m2026-12-17T04:28:46.199515Z[0m [32m INFO[0m [2mcargo_tarpaulin::statemachine::instrumented[0m[2m:[0m Generated: target\tarpaulin\profraws\render_picker_stencil-ef0b56f2a2a896b8.exe_1183921655493703383_0-27712.profraw
+[2m2026-12-17T04:28:46.199523Z[0m [32m INFO[0m [2mcargo_tarpaulin::statemachine::instrumented[0m[2m:[0m Merging coverage reports
+[2m2026-12-17T04:28:46.200047Z[0m [32m INFO[0m [2mcargo_tarpaulin::statemachine::instrumented[0m[2m:[0m Mapping coverage data to source
+[2m2026-12-17T04:28:46.268597Z[0m [32m INFO[0m [2mcargo_tarpaulin::process_handling[0m[2m:[0m running P:\rust\game\WGPU\game_engine\target\debug\deps\game_engine-57e07b682801d577.exe
+[2m2026-12-17T04:28:46.268911Z[0m [32m INFO[0m [2mcargo_tarpaulin::process_handling[0m[2m:[0m Setting LLVM_PROFILE_FILE
+
+running 33 tests
+test core::gaphics::common::gl_types::tests::all_returns_all_five_variants ... ok
+test core::gaphics::common::structures::tests::aabb_from_vertices_computes_min_max ... ok
+test core::gaphics::common::types::tests::hash_id_differs_for_different_strings ... ok
+test core::gaphics::common::types::tests::hash_id_u32_range ... ok
+test core::gaphics::common::gl_types::tests::variants_are_partial_eq_and_copy ... ok
+test core::gaphics::common::structures::tests::aabb_from_empty_vertices_is_inf_splat ... ok
+test core::gaphics::common::structures::tests::material_override_clone_preserves_values ... ok
+test core::gaphics::common::structures::tests::material_override_defaults_to_none ... ok
+test core::gaphics::common::types::tests::hash_id_empty_string_is_fnv_basis ... ok
+test core::gaphics::common::types::tests::hash_id_is_deterministic ... ok
+test core::gaphics::gl::animation::animation::tests::compute_bone_matrices_includes_child_parent_multiply ... ok
+test core::gaphics::gl::animation::animation::tests::compute_bone_matrices_identity_for_empty_animation ... ok
+test core::gaphics::gl::animation::animation::tests::compute_bone_matrices_time_wraps_duration ... ok
+test core::gaphics::gl::animation::animation::tests::compute_bone_matrices_translation_interpolates ... ok
+test core::gaphics::gl::animation::animation::tests::compute_bone_matrices_skin_mode_global_bind_applies_inverse ... ok
+test core::gaphics::gl::animation::animation::tests::new_defaults_to_none_skin_mode ... ok
+test core::gaphics::gl::animation::animation::tests::set_skin_mode_changes_mode ... ok
+test core::gaphics::gl::camera::tests::new_defaults_position_and_aspect ... ok
+test core::gaphics::gl::camera::tests::process_keyboard_ignored_when_not_pressed ... ok
+test core::gaphics::gl::camera::tests::process_mouse_changes_yaw_and_pitch_when_captured ... ok
+test core::gaphics::gl::camera::tests::process_mouse_ignored_when_not_captured ... ok
+test core::gaphics::gl::camera::tests::set_aspect_updates_ratio ... ok
+test core::gaphics::gl::camera::tests::view_matrix_is_rh_look_at ... ok
+test core::gaphics::gl::camera::tests::mouse_wheel_clamps_speed ... ok
+test core::gaphics::gl::camera::tests::process_keyboard_w_moves_forward_when_pressed ... ok
+test core::gaphics::gl::camera::tests::projection_matrix_default_fov_near_far ... ok
+test core::gaphics::gl::raycast::tests::ray_intersects_aabb_hit_and_miss ... ok
+test core::gaphics::gl::raycast::tests::ray_mesh_intersection_aabb_miss_short_circuits ... ok
+test core::gaphics::gl::raycast::tests::ray_new_normalizes_direction ... ok
+test core::gaphics::gl::raycast::tests::raycast_scene_returns_none_for_empty ... ok
+test core::gaphics::gl::raycast::tests::ray_mesh_intersection_returns_closest ... ok
+test core::gaphics::gl::raycast::tests::ray_transform_round_trips ... ok
+test core::gaphics::gl::raycast::tests::ray_triangle_intersection_hit_and_miss ... ok
+
+test result: ok. 33 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.41s
+
+[2m2026-12-17T04:28:46.943677Z[0m [32m INFO[0m [2mcargo_tarpaulin::statemachine::instrumented[0m[2m:[0m For binary: target\debug\deps\game_engine-57e07b682801d577.exe
+[2m2026-12-17T04:28:46.943710Z[0m [32m INFO[0m [2mcargo_tarpaulin::statemachine::instrumented[0m[2m:[0m Generated: target\tarpaulin\profraws\game_engine-57e07b682801d577.exe_10990667043134212115_0-23064.profraw
+[2m2026-12-17T04:28:46.943717Z[0m [32m INFO[0m [2mcargo_tarpaulin::statemachine::instrumented[0m[2m:[0m Merging coverage reports
+[2m2026-12-17T04:28:46.944117Z[0m [32m INFO[0m [2mcargo_tarpaulin::statemachine::instrumented[0m[2m:[0m Mapping coverage data to source
+[2m2026-12-17T04:28:47.045420Z[0m [32m INFO[0m [2mcargo_tarpaulin::report[0m[2m:[0m Coverage Results:
+[2m2026-12-17T04:28:47.056275Z[0m [32m INFO[0m [2mcargo_tarpaulin::report::html[0m[2m:[0m HTML report written to P:\rust\game\WGPU\game_engine\coverage\tarpaulin-report.html
+|| Tested/Total Lines:
+|| src\core\gaphics\common\gl_types.rs: 6/6
+|| src\core\gaphics\common\structures.rs: 7/7
+|| src\core\gaphics\common\types.rs: 6/6
+|| src\core\gaphics\gl\animation\animation.rs: 45/60
+|| src\core\gaphics\gl\animation\bone_renderer.rs: 0/80
+|| src\core\gaphics\gl\bone_renderer.rs: 0/80
+|| src\core\gaphics\gl\camera.rs: 35/41
+|| src\core\gaphics\gl\common.rs: 0/17
+|| src\core\gaphics\gl\device.rs: 0/16
+|| src\core\gaphics\gl\lighting\directional_light.rs: 3/40
+|| src\core\gaphics\gl\material_uniform.rs: 7/7
+|| src\core\gaphics\gl\new\animated.rs: 177/221
+|| src\core\gaphics\gl\new\common.rs: 11/22
+|| src\core\gaphics\gl\new\instance_manager.rs: 124/152
+|| src\core\gaphics\gl\new\instanced_renderer.rs: 103/104
+|| src\core\gaphics\gl\new\picking.rs: 81/86
+|| src\core\gaphics\gl\new\static_.rs: 123/129
+|| src\core\gaphics\gl\raycast.rs: 60/64
+|| src\core\gaphics\render\tactical.rs: 134/180
+|| 
+69.95% coverage, 922/1318 lines covered

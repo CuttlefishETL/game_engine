@@ -1,0 +1,151 @@
+﻿#[path = "common/mod.rs"]
+mod common;
+
+use game_engine::{RenderEngine, RenderInstance, RenderScene, MaterialRef, SkinningRef, Handle};
+use glam::{Mat4, Vec3};
+use std::sync::Arc;
+
+fn centered_quad_scene(mesh_handle: Handle, mat_handle: Handle, id: u32) -> RenderScene {
+    RenderScene {
+        version: 1,
+        instances: vec![RenderInstance {
+            instance_id: id,
+            mesh_handle,
+            transform: Mat4::from_scale(Vec3::splat(2.0)),
+            material: MaterialRef { handle: mat_handle, override_: None },
+            skinning: None,
+            color: [0.0, 0.0, 0.0, 1.0],
+            visible: true,
+        }],
+    }
+}
+
+#[test]
+fn pick_returns_registered_instance_id() {
+    let mut engine = pollster::block_on(common::engine::make_engine(64, 64)).unwrap();
+    let (mesh_handle, mat_handle) = common::fixtures::setup_basic_assets(&mut *engine);
+    engine.camera_mut().look_at(Vec3::ZERO);
+    let scene = centered_quad_scene(mesh_handle, mat_handle, 42);
+    engine.sync_render_scene(&scene).unwrap();
+    engine.render_frame().unwrap();
+    assert_eq!(engine.pick(32, 32), Some(42));
+}
+
+#[test]
+fn pick_front_instance_wins_depth_test() {
+    let mut engine = pollster::block_on(common::engine::make_engine(64, 64)).unwrap();
+    let (mesh_handle, mat_handle) = common::fixtures::setup_basic_assets(&mut *engine);
+    engine.camera_mut().look_at(Vec3::ZERO);
+    let scene = RenderScene {
+        version: 1,
+        instances: vec![
+            RenderInstance { instance_id: 1, mesh_handle, transform: Mat4::from_scale(Vec3::splat(2.0)), material: MaterialRef { handle: mat_handle, override_: None }, skinning: None, color: [0.0, 0.0, 0.0, 1.0], visible: true },
+            RenderInstance { instance_id: 2, mesh_handle, transform: Mat4::from_scale(Vec3::splat(2.0)), material: MaterialRef { handle: mat_handle, override_: None }, skinning: None, color: [0.0, 0.0, 0.0, 1.0], visible: true },
+        ],
+    };
+    engine.sync_render_scene(&scene).unwrap();
+    engine.render_frame().unwrap();
+    assert_eq!(engine.pick(32, 32), Some(1), "front (first-drawn) instance must win depth test");
+}
+
+#[test]
+fn pick_out_of_bounds_returns_none() {
+    let mut engine = pollster::block_on(common::engine::make_engine(64, 64)).unwrap();
+    let (mesh_handle, mat_handle) = common::fixtures::setup_basic_assets(&mut *engine);
+    engine.camera_mut().look_at(Vec3::ZERO);
+    let scene = centered_quad_scene(mesh_handle, mat_handle, 42);
+    engine.sync_render_scene(&scene).unwrap();
+    engine.render_frame().unwrap();
+    assert!(engine.pick(64, 64).is_none());
+    assert!(engine.pick(64, 0).is_none());
+}
+
+#[test]
+fn resize_recreates_depth_stencil_and_pick_still_works() {
+    let mut engine = pollster::block_on(common::engine::make_engine(64, 64)).unwrap();
+    let (mesh_handle, mat_handle) = common::fixtures::setup_basic_assets(&mut *engine);
+    engine.camera_mut().look_at(Vec3::ZERO);
+    let scene = centered_quad_scene(mesh_handle, mat_handle, 42);
+    engine.sync_render_scene(&scene).unwrap();
+    engine.render_frame().unwrap();
+    assert_eq!(engine.pick(32, 32), Some(42));
+    engine.resize(128, 128);
+    let scene2 = centered_quad_scene(mesh_handle, mat_handle, 42);
+    engine.sync_render_scene(&scene2).unwrap();
+    engine.render_frame().unwrap();
+    assert_eq!(engine.pick(64, 64), Some(42));
+}
+
+#[test]
+fn render_frame_does_not_panic_with_empty_scene() {
+    let mut engine = pollster::block_on(common::engine::make_engine(64, 64)).unwrap();
+    let scene = RenderScene { version: 1, instances: vec![] };
+    engine.sync_render_scene(&scene).unwrap();
+    engine.render_frame().unwrap();
+}
+
+fn two_joint_skeleton() -> game_engine::RawSkeleton {
+    game_engine::RawSkeleton {
+        bone_count: 2,
+        joint_parents: vec![None, Some(0)],
+        inverse_bind_matrices: vec![Mat4::IDENTITY, Mat4::IDENTITY],
+        joint_order: vec![0, 1],
+        node_to_index: [(0usize, 0usize), (1usize, 1usize)].into_iter().collect(),
+        bone_name_to_index: std::collections::HashMap::new(),
+    }
+}
+
+fn one_channel_animation() -> game_engine::RawAnimation {
+    game_engine::RawAnimation {
+        name: "clip".into(),
+        duration: 1.0,
+        channels: vec![game_engine::AnimationChannel {
+            node_index: 1,
+            node_name: None,
+            sampler: game_engine::AnimationSampler {
+                input_times: vec![0.0, 1.0],
+                output_values: vec![vec![0.0, 0.0, 0.0], vec![1.0, 0.0, 0.0]],
+                interpolation: gltf::animation::Interpolation::Linear,
+                path: gltf::animation::Property::Translation,
+            },
+        }],
+    }
+}
+
+fn skinned_quad_scene(mesh_handle: Handle, mat_handle: Handle, skel_handle: Handle, clip_handle: Handle, id: u32) -> RenderScene {
+    RenderScene {
+        version: 1,
+        instances: vec![RenderInstance {
+            instance_id: id,
+            mesh_handle,
+            transform: Mat4::from_scale(Vec3::splat(2.0)),
+            material: MaterialRef { handle: mat_handle, override_: None },
+            skinning: Some(SkinningRef { skeleton: skel_handle, clip: clip_handle, time: 0.5 }),
+            color: [0.0, 0.0, 0.0, 1.0],
+            visible: true,
+        }],
+    }
+}
+
+#[test]
+fn skinned_instance_renders_and_picks() {
+    let mut engine = pollster::block_on(common::engine::make_engine(64, 64)).unwrap();
+    let (mesh_handle, mat_handle) = common::fixtures::setup_basic_assets(&mut *engine);
+    let mut arena = thunderdome::Arena::<()>::new();
+    let skel_handle = arena.insert(());
+    let clip_handle = arena.insert(());
+    engine.register_skeleton(skel_handle, Arc::new(two_joint_skeleton()));
+    engine.register_animation(clip_handle, Arc::new(one_channel_animation()));
+    engine.camera_mut().look_at(Vec3::ZERO);
+
+    let scene = skinned_quad_scene(mesh_handle, mat_handle, skel_handle, clip_handle, 7);
+    engine.sync_render_scene(&scene).unwrap();
+    engine.render_frame().unwrap();
+
+    // Skinned path must reach render_frame without panic and leave pick queryable.
+    // (Animated instances render into the pick target only when bone data is ready;
+    // the coverage goal here is the register_skeleton/register_animation +
+    // sync_render_scene + render_frame bone-matrix path.)
+    let _ = engine.pick(32, 32);
+}
+

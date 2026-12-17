@@ -1,17 +1,17 @@
-use glam::{Mat4, Quat, Vec3};
+﻿use glam::{Mat4, Quat, Vec3};
 use gltf::animation::Property;
 
 use crate::core::gaphics::common::gl_types::SkinMode;
 use crate::core::gaphics::common::types::{RawAnimation, RawSkeleton};
 
-/// Сервис для вычисления матриц костей.
-/// Данные скелета/анимации приходят параметрами — без `ResourceProvider`.
+/// РЎРµСЂРІРёСЃ РґР»СЏ РІС‹С‡РёСЃР»РµРЅРёСЏ РјР°С‚СЂРёС† РєРѕСЃС‚РµР№.
+/// Р”Р°РЅРЅС‹Рµ СЃРєРµР»РµС‚Р°/Р°РЅРёРјР°С†РёРё РїСЂРёС…РѕРґСЏС‚ РїР°СЂР°РјРµС‚СЂР°РјРё вЂ” Р±РµР· `ResourceProvider`.
 pub struct AnimationEvaluator {
     skin_mode: SkinMode,
 }
 
 impl AnimationEvaluator {
-    /// Создаёт новый `AnimationEvaluator` без привязки к ресурсам.
+    /// РЎРѕР·РґР°С‘С‚ РЅРѕРІС‹Р№ `AnimationEvaluator` Р±РµР· РїСЂРёРІСЏР·РєРё Рє СЂРµСЃСѓСЂСЃР°Рј.
     pub fn new() -> Self {
         Self { skin_mode: SkinMode::None }
     }
@@ -81,7 +81,7 @@ impl AnimationEvaluator {
             local_matrices[bone_idx] = transform * local_matrices[bone_idx];
         }
 
-        // Построение глобальных матриц
+        // РџРѕСЃС‚СЂРѕРµРЅРёРµ РіР»РѕР±Р°Р»СЊРЅС‹С… РјР°С‚СЂРёС†
         let mut global_matrices = vec![Mat4::IDENTITY; bone_count];
         for &j in skeleton.joint_order.iter().rev() {
             if let Some(parent) = skeleton.joint_parents[j] {
@@ -91,7 +91,7 @@ impl AnimationEvaluator {
             }
         }
 
-        // Применение inverse bind matrices согласно выбранному режиму
+        // РџСЂРёРјРµРЅРµРЅРёРµ inverse bind matrices СЃРѕРіР»Р°СЃРЅРѕ РІС‹Р±СЂР°РЅРЅРѕРјСѓ СЂРµР¶РёРјСѓ
         let skin_matrices = match self.skin_mode {
             SkinMode::None => global_matrices,
             SkinMode::GlobalBind => global_matrices.iter().zip(&skeleton.inverse_bind_matrices)
@@ -107,3 +107,98 @@ impl AnimationEvaluator {
         skin_matrices.iter().map(|m| m.to_cols_array()).collect()
     }
 }
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use glam::Quat;
+    use gltf::animation::{Interpolation, Property};
+
+    fn skeleton() -> RawSkeleton {
+        RawSkeleton {
+            bone_count: 2,
+            joint_parents: vec![None, Some(0)],
+            inverse_bind_matrices: vec![Mat4::IDENTITY, Mat4::IDENTITY],
+            joint_order: vec![0, 1],
+            node_to_index: [(0usize, 0usize), (1usize, 1usize)].into_iter().collect(),
+            bone_name_to_index: std::collections::HashMap::new(),
+        }
+    }
+
+    fn translation_channel(node: usize, t0: f32, t1: f32) -> crate::core::gaphics::common::types::AnimationChannel {
+        crate::core::gaphics::common::types::AnimationChannel {
+            node_index: node,
+            node_name: None,
+            sampler: crate::core::gaphics::common::types::AnimationSampler {
+                input_times: vec![0.0, 1.0],
+                output_values: vec![vec![t0, 0.0, 0.0], vec![t1, 0.0, 0.0]],
+                interpolation: Interpolation::Linear,
+                path: Property::Translation,
+            },
+        }
+    }
+
+    #[test]
+    fn new_defaults_to_none_skin_mode() {
+        let ev = AnimationEvaluator::new();
+        assert_eq!(ev.skin_mode(), SkinMode::None);
+    }
+
+    #[test]
+    fn set_skin_mode_changes_mode() {
+        let mut ev = AnimationEvaluator::new();
+        ev.set_skin_mode(SkinMode::BindGlobal);
+        assert_eq!(ev.skin_mode(), SkinMode::BindGlobal);
+    }
+
+    #[test]
+    fn compute_bone_matrices_identity_for_empty_animation() {
+        let ev = AnimationEvaluator::new();
+        let skel = skeleton();
+        let anim = RawAnimation { name: "a".into(), duration: 1.0, channels: vec![] };
+        let mats = ev.compute_bone_matrices_from(&skel, &anim, 0.5);
+        assert_eq!(mats.len(), 2);
+        assert_eq!(mats[0], Mat4::IDENTITY.to_cols_array());
+    }
+
+    #[test]
+    fn compute_bone_matrices_translation_interpolates() {
+        let ev = AnimationEvaluator::new();
+        let skel = skeleton();
+        let anim = RawAnimation { name: "a".into(), duration: 1.0, channels: vec![translation_channel(0, 0.0, 2.0)] };
+        let mats = ev.compute_bone_matrices_from(&skel, &anim, 0.5);
+        let expected = Mat4::from_translation(Vec3::new(1.0, 0.0, 0.0)).to_cols_array();
+        assert_eq!(mats[0], expected);
+    }
+
+    #[test]
+    fn compute_bone_matrices_time_wraps_duration() {
+        let ev = AnimationEvaluator::new();
+        let skel = skeleton();
+        let anim = RawAnimation { name: "a".into(), duration: 1.0, channels: vec![translation_channel(0, 0.0, 2.0)] };
+        // time 1.5 wraps to 0.5 -> translation = 1.0
+        let mats = ev.compute_bone_matrices_from(&skel, &anim, 1.5);
+        assert_eq!(mats[0], Mat4::from_translation(Vec3::new(1.0, 0.0, 0.0)).to_cols_array());
+    }
+
+    #[test]
+    fn compute_bone_matrices_includes_child_parent_multiply() {
+        let ev = AnimationEvaluator::new();
+        let skel = skeleton();
+        let anim = RawAnimation { name: "a".into(), duration: 1.0, channels: vec![translation_channel(1, 0.0, 3.0)] };
+        let mats = ev.compute_bone_matrices_from(&skel, &anim, 0.0);
+        assert_eq!(mats[1], Mat4::IDENTITY.to_cols_array());
+    }
+
+    #[test]
+    fn compute_bone_matrices_skin_mode_global_bind_applies_inverse() {
+        let mut ev = AnimationEvaluator::new();
+        ev.set_skin_mode(SkinMode::GlobalBind);
+        let mut skel = skeleton();
+        skel.inverse_bind_matrices = vec![Mat4::from_scale(Vec3::splat(2.0)), Mat4::IDENTITY];
+        let anim = RawAnimation { name: "a".into(), duration: 1.0, channels: vec![] };
+        let mats = ev.compute_bone_matrices_from(&skel, &anim, 0.0);
+        assert_eq!(mats[0], Mat4::from_scale(Vec3::splat(2.0)).to_cols_array());
+    }
+}
+
+
