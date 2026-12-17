@@ -62,7 +62,7 @@ fn quad_xz(size: f32) -> RawMesh {
 }
 
 fn box_mesh(hx: f32, hy: f32, hz: f32) -> RawMesh {
-    let v = |p: [f32; 3], n: [f32; 3]| Vertex { position: p, normal: n, tex_coord: [0.0, 0.0], joints: [0; 4], weights: [0.0; 4] };
+    let v = |p: [f32; 3], n: [f32; 3], ci: usize| Vertex { position: p, normal: n, tex_coord: [(ci % 2) as f32, (ci / 2) as f32], joints: [0; 4], weights: [0.0; 4] };
     let f = [
         ([0.0, 0.0, 1.0], [[-hx,-hy, hz],[ hx,-hy, hz],[ hx, hy, hz],[-hx, hy, hz]]),
         ([0.0, 0.0,-1.0], [[ hx,-hy,-hz],[-hx,-hy,-hz],[-hx, hy,-hz],[ hx, hy,-hz]]),
@@ -73,7 +73,7 @@ fn box_mesh(hx: f32, hy: f32, hz: f32) -> RawMesh {
     ];
     let mut vertices = Vec::with_capacity(24);
     let mut indices: Vec<u32> = Vec::with_capacity(36);
-    for (n, corners) in f { let base = vertices.len() as u32; for c in corners { vertices.push(v(c, n)); } indices.extend_from_slice(&[base, base + 1, base + 2, base, base + 2, base + 3]); }
+    for (n, corners) in f { let base = vertices.len() as u32; for (ci, c) in corners.iter().enumerate() { vertices.push(v(*c, n, ci)); } indices.extend_from_slice(&[base, base + 1, base + 2, base, base + 2, base + 3]); }
     RawMesh { vertices, indices, material_ids: vec![] }
 }
 
