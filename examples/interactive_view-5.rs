@@ -262,7 +262,8 @@ fn decode_pick(id: u32) -> String {
         let x = node % ACTORS_N;
         let z = node / ACTORS_N;
         let slot_name = match slot { 0 => "torso", 1 => "head", 3 => "arms", 4 => "legs", _ => "hair" };
-        format!("actor node ({x},{z}) slot '{slot_name}' set {set} layer {layer}")
+        let kind = kind_from_node(x, z);
+        format!("actor kind '{}' node ({x},{z}) slot '{slot_name}' set {set} layer {layer}", KIND_NAMES[kind])
     }
 }
 

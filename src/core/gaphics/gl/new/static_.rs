@@ -1,4 +1,4 @@
-use anyhow::Result;
+﻿use anyhow::Result;
 use std::collections::HashMap;
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
@@ -24,16 +24,16 @@ pub struct StaticGroup {
     pub buffer: Buffer,
     pub bind_group: BindGroup,
     pub instance_ids: Vec<u32>,
-    /// id-байты отдельным storage-буфером (binding 1) — нужен для range write_buffer.
+    /// id-Р±Р°Р№С‚С‹ РѕС‚РґРµР»СЊРЅС‹Рј storage-Р±СѓС„РµСЂРѕРј (binding 1) вЂ” РЅСѓР¶РµРЅ РґР»СЏ range write_buffer.
     pub instance_id_buffer: Buffer,
     pub mesh_index: usize,
-    /// канал версии P2: max per-instance версии группы (0 по умолчанию).
+    /// РєР°РЅР°Р» РІРµСЂСЃРёРё P2: max per-instance РІРµСЂСЃРёРё РіСЂСѓРїРїС‹ (0 РїРѕ СѓРјРѕР»С‡Р°РЅРёСЋ).
     pub version: u64,
     pub instance_versions: Vec<u64>,
-    /// фолбэк корректности P2: контент-хеш группы для случаев, когда версия инстанса НЕ
-    /// баймпится при изменении (константные штампы тестов/примеров). Лениво вычисляется на
-    /// редком пути «счёт стабилен + версия группы не менялась»; анимация (версия всегда чейндж)
-    /// хеш не считает — O(N) фолд 76k НЕ возвращается в горячий путь.
+    /// С„РѕР»Р±СЌРє РєРѕСЂСЂРµРєС‚РЅРѕСЃС‚Рё P2: РєРѕРЅС‚РµРЅС‚-С…РµС€ РіСЂСѓРїРїС‹ РґР»СЏ СЃР»СѓС‡Р°РµРІ, РєРѕРіРґР° РІРµСЂСЃРёСЏ РёРЅСЃС‚Р°РЅСЃР° РќР•
+    /// Р±Р°Р№РјРїРёС‚СЃСЏ РїСЂРё РёР·РјРµРЅРµРЅРёРё (РєРѕРЅСЃС‚Р°РЅС‚РЅС‹Рµ С€С‚Р°РјРїС‹ С‚РµСЃС‚РѕРІ/РїСЂРёРјРµСЂРѕРІ). Р›РµРЅРёРІРѕ РІС‹С‡РёСЃР»СЏРµС‚СЃСЏ РЅР°
+    /// СЂРµРґРєРѕРј РїСѓС‚Рё В«СЃС‡С‘С‚ СЃС‚Р°Р±РёР»РµРЅ + РІРµСЂСЃРёСЏ РіСЂСѓРїРїС‹ РЅРµ РјРµРЅСЏР»Р°СЃСЊВ»; Р°РЅРёРјР°С†РёСЏ (РІРµСЂСЃРёСЏ РІСЃРµРіРґР° С‡РµР№РЅРґР¶)
+    /// С…РµС€ РЅРµ СЃС‡РёС‚Р°РµС‚ вЂ” O(N) С„РѕР»Рґ 76k РќР• РІРѕР·РІСЂР°С‰Р°РµС‚СЃСЏ РІ РіРѕСЂСЏС‡РёР№ РїСѓС‚СЊ.
     pub content_hash: u64,
 }
 
@@ -43,7 +43,7 @@ pub struct StaticInstanceManager {
     material_layout: Arc<BindGroupLayout>,
     device: Arc<Device>,
     queue: Arc<Queue>,
-    /// White 1x1 fallback texture pair (bind when a material has no texture handle) — keeps
+    /// White 1x1 fallback texture pair (bind when a material has no texture handle) вЂ” keeps
     /// non-textured scenes pixel-identical (inst.color x white texel) while the bind group always
     /// satisfies the texture/sampler slots of the shared static instance layout.
     default_white_view: Arc<TextureView>,
@@ -95,18 +95,18 @@ impl StaticInstanceManager {
     ) -> Result<()> {
         // Phase E (P0/P1/P2): per-group version gate + content-hash fallback + range upload replaces
         // the whole-list content-hash fold + groups.clear() + whole-buffer rewrite.
-        //  - group (key, count, max instance_version, content_hash) unchanged → entry kept UNTOUCHED
-        //    (no buffer write, no bind-group recreate). Membership key gone from new list →
+        //  - group (key, count, max instance_version, content_hash) unchanged в†’ entry kept UNTOUCHED
+        //    (no buffer write, no bind-group recreate). Membership key gone from new list в†’
         //    that group is dropped (not re-inserted; leftover old_groups at the end are dropped too).
-        //  - count stable, version bumped (stamped) → reuse buffers+bind group; write_buffer only the
+        //  - count stable, version bumped (stamped) в†’ reuse buffers+bind group; write_buffer only the
         //    instance records whose instance_version differs (range) OR one whole-buffer write when
         //    >half the group is dirty (many small write_buffer calls cost more than one big one on
-        //    fully-animated data — threshold mandatory). NO content-hash on this path (version is
-        //    authoritative when stamped) → the O(N) 76k fold does NOT return to the hot path.
-        //  - count stable, version NOT bumped BUT content differs (constant-stamp callers — tests,
-        //    example selection without version bump) → content-hash fallback catches it: whole-buffer
+        //    fully-animated data вЂ” threshold mandatory). NO content-hash on this path (version is
+        //    authoritative when stamped) в†’ the O(N) 76k fold does NOT return to the hot path.
+        //  - count stable, version NOT bumped BUT content differs (constant-stamp callers вЂ” tests,
+        //    example selection without version bump) в†’ content-hash fallback catches it: whole-buffer
         //    write once (blind case: versions can't name the dirty records, so range path is invalid).
-        //  - count changed → recreate buffers + bind group (same behaviour as before).
+        //  - count changed в†’ recreate buffers + bind group (same behaviour as before).
         let mut temp_groups: HashMap<(Handle, Handle, u64), (Vec<InstanceData>, Vec<u32>, Vec<u64>, Option<MaterialOverride>, u64)> = HashMap::new();
         for inst in instances {
             if !inst.visible { continue; }
@@ -137,13 +137,13 @@ impl StaticInstanceManager {
                 .unwrap_or_else(|| self.default_white_sampler.clone());
             if let Some(mut old_group) = old_groups.remove(&key) {
                 if count == old_group.instances.len() && max_version == old_group.version {
-                    // Untouched candidate: version stable — content may still have changed under a
+                    // Untouched candidate: version stable вЂ” content may still have changed under a
                     // constant stamp. Content-hash decides (lazily, rare path only).
                     if Self::group_content_hash(&matrices, &instance_ids) == old_group.content_hash {
                         new_groups.insert(key, old_group); // reuse untouched, no write, no bind change
                         continue;
                     }
-                    // Blind case: versions can't name dirty records → one whole-buffer write.
+                    // Blind case: versions can't name dirty records в†’ one whole-buffer write.
                     old_group.instances = matrices;
                     old_group.instance_ids = instance_ids;
                     old_group.instance_versions = instance_versions;
@@ -198,7 +198,7 @@ impl StaticInstanceManager {
                 });
             }
         }
-        // Groups absent from the new list are dropped here (membership change) — no blanket clear.
+        // Groups absent from the new list are dropped here (membership change) вЂ” no blanket clear.
         self.groups = new_groups;
         Ok(())
     }
@@ -358,9 +358,9 @@ impl StaticRenderer {
             depth_stencil: Some(wgpu::DepthStencilState {
                 format: wgpu::TextureFormat::Depth32Float,
                 depth_write_enabled: true,
-                // Equal-depth overlap resolves to last-drawn (LessEqual): pick returns the
+                // Equal-depth overlap resolves to last-drawn (Less): pick returns the
                 // front-most instance among equals per real depth/stencil path expectation.
-                depth_compare: wgpu::CompareFunction::LessEqual,
+                depth_compare: wgpu::CompareFunction::Less,
                 stencil: wgpu::StencilState::default(),
                 bias: wgpu::DepthBiasState::default(),
             }),

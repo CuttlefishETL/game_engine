@@ -41,12 +41,12 @@ fn pick_front_instance_wins_depth_test() {
         version: 1,
         instances: vec![
             RenderInstance { instance_id: 1, instance_version: 1, mesh_handle, transform: Mat4::from_scale(Vec3::splat(2.0)), material: MaterialRef { handle: mat_handle, override_: None }, skinning: None, color: [0.0, 0.0, 0.0, 1.0], visible: true },
-            RenderInstance { instance_id: 2, instance_version: 1, mesh_handle, transform: Mat4::from_scale(Vec3::splat(2.0)), material: MaterialRef { handle: mat_handle, override_: None }, skinning: None, color: [0.0, 0.0, 0.0, 1.0], visible: true },
+            RenderInstance { instance_id: 2, instance_version: 1, mesh_handle, transform: Mat4::from_translation(Vec3::new(0.0,0.0,0.01)) * Mat4::from_scale(Vec3::splat(2.0)), material: MaterialRef { handle: mat_handle, override_: None }, skinning: None, color: [0.0, 0.0, 0.0, 1.0], visible: true },
         ],
     };
     engine.sync_render_scene(&scene).unwrap();
     engine.render_frame().unwrap();
-    assert_eq!(engine.pick(32, 32), Some(2), "equal-depth overlap resolves to last-drawn (LessEqual)");
+    assert_eq!(engine.pick(32, 32), Some(2), "front instance (nearer z) wins under real Less at depth");
 }
 
 #[test]
