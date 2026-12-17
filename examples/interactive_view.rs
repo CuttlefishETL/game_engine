@@ -3,9 +3,11 @@
 //! Run with:
 //!     cargo run --example interactive_view
 //!
-//! A window opens with three colored quads. Click anywhere: the console prints the picked
-//! instance id (Some(1/2/3) or None for cleared background). Overlapping quads resolve via
-//! the real depth/stencil path, so a click reports the front-most instance per pixel.
+//! A window opens with a 100×100 grid of cubes (nodes of a lattice in the X/Z plane,
+//! centered at origin, spacing 1.0, node scale 0.35). Arrow keys yaw/pitch the whole grid
+//! (version bump → resync). Click anywhere: the console prints the picked instance id
+//! (1..=10000, or None for cleared background). Overlapping cubes resolve via the real
+//! depth/stencil path, so a click reports the front-most cube per pixel.
 
 use std::sync::Arc;
 
@@ -77,24 +79,33 @@ fn make_scene_1(mesh: Handle, red: Handle) -> RenderScene {
     }
 }
 
+const GRID_N: usize = 100;
+const GRID_SPACING: f32 = 1.0;
+const GRID_HALF: f32 = (GRID_N - 1) as f32 * GRID_SPACING * 0.5;
+const NODE_SCALE: f32 = 0.35;
+
 fn make_scene(mesh: Handle, red: Handle, yaw: f32, pitch: f32, version: u64) -> RenderScene {
-    RenderScene {
-        version: version as _,
-        instances: vec![
-            RenderInstance {
-                instance_id: 1,
+    // Common orientation/scale for every node; translation only differs per grid point.
+    let rot = Mat4::from_rotation_y(yaw) * Mat4::from_rotation_x(pitch) * Mat4::from_scale(Vec3::splat(NODE_SCALE));
+    let mut instances = Vec::with_capacity(GRID_N * GRID_N);
+    for z in 0..GRID_N {
+        for x in 0..GRID_N {
+            let px = (x as f32) * GRID_SPACING - GRID_HALF;
+            let pz = (z as f32) * GRID_SPACING - GRID_HALF;
+            let row_t = z as f32 / (GRID_N - 1) as f32;
+            instances.push(RenderInstance {
+                // 1..=10000, never 0 → every node is pickable.
+                instance_id: (z * GRID_N + x) as u32 + 1,
                 mesh_handle: mesh,
-                transform: Mat4::from_translation(Vec3::new(0.0, 0.0, -2.0))
-                    * Mat4::from_rotation_y(yaw)
-                    * Mat4::from_rotation_x(pitch)
-                    * Mat4::from_scale(Vec3::splat(3.0)),
+                transform: Mat4::from_translation(Vec3::new(px, 0.0, pz)) * rot,
                 material: MaterialRef { handle: red, override_: None },
                 skinning: None,
-                color: [1.0, 0.15, 0.15, 1.0],
+                color: [0.15 + row_t * 0.7, 0.35, 0.9 - row_t * 0.55, 1.0],
                 visible: true,
-            },
-        ],
+            });
+        }
     }
+    RenderScene { version: version as _, instances }
 }
 
 fn main() {
@@ -124,22 +135,20 @@ fn main() {
      let mut cursor = (400u32, 300u32);
     let mut yaw: f32 = 0.6;
     let mut pitch: f32 = 0.5;
+    // Grid 100×100 spans ±49.5 in X/Z; raise the camera so the whole lattice fits the frustum.
     let _dist: f32 = 22.0;
     let _center = Vec3::ZERO;
-
 
     let mut ver: u64 = 1;
     let mut dirty = false;
     let mut scene = make_scene(mesh, red, yaw, pitch, ver);
 
-
     engine.sync_render_scene(&scene).expect("sync scene");
-    // DIAG: camera exactly like the headless-passing test (default eye 0,2,15 + look_at ZERO),
-    // no set_position / no orbit. If the window is still green-only with this, the only
-    // remaining delta is the target: surface (new) vs offscreen (new_headless).
+    // Top-down vantage over the whole 100×100 grid (0..99 nodes, spacing 1.0).
+    engine.camera_mut().set_position(Vec3::new(0.0, 95.0, 95.0));
     engine.camera_mut().look_at(Vec3::ZERO);
 
-    println!("Window open (diag: quad scale4 z-2, camera default 0,2,15 look_at ZERO, trace on, depth Always). Left-click prints pick lines; Escape closes.");
+    println!("Window open: 100×100 cube grid (X/Z plane, spacing 1.0, node scale 0.35). Arrow keys yaw/pitch the grid (version bump → resync). Left-click prints pick lines; Escape closes.");
 
   
     let diag_counter = std::sync::Arc::new(std::sync::atomic::AtomicU64::new(0));
